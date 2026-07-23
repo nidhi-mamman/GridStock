@@ -1,0 +1,236 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goals & Targets - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'goals.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="targetSearch" placeholder="Search strategic milestones..." onkeyup="filterTargets()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-circle-check"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Strategic Goals & Targets</h1>
+                <p>Define operational milestones, track measurable target metrics, and align warehouse velocity with corporate financial outcomes.</p>
+            </div>
+
+            <!-- Dynamic Goals/Targets Performance Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Targets</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalTargetsCount">{{ total_targets }} Tracked</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Average Progress</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgProgress">{{ avg_progress }}%</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-flag"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Strategic Goals</span>
+                        <div class="hero-footer"><span class="hero-count">4 Strategic Pillars</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-fire"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">High-Priority Status</span>
+                        <div class="hero-footer"><span class="hero-count">Active Monitor</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Layout -->
+            <div class="goals-split-layout">
+                <div class="form-panel">
+                    <h2>Deploy Strategic Target</h2>
+                    <form class="goals-form" method="POST" action="{% url 'goalstargets' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Associated Strategic Goal</label>
+                                <select name="parent_goal" id="parentGoal" required>
+                                    <option value="Ensure Product Availability">Ensure Product Availability</option>
+                                    <option value="Maximize Cash Flow">Maximize Cash Flow</option>
+                                    <option value="Optimize Storage Cost">Optimize Storage Cost</option>
+                                    <option value="Enhance Order Accuracy">Enhance Order Accuracy</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Target Key Performance Indicator (KPI)</label>
+                                <input type="text" name="kpi_name" id="kpiName" placeholder="e.g., Turn Ratio, Stockout Margin" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Current Status Value</label>
+                                <input type="number" step="0.1" name="current_value" id="currentVal" placeholder="e.g., 2.1" required oninput="calculateLiveTarget()">
+                            </div>
+                            <div class="input-group">
+                                <label>Target Objective Value</label>
+                                <input type="number" step="0.1" name="target_value" id="targetVal" placeholder="e.g., 4.0" required oninput="calculateLiveTarget()">
+                            </div>
+                            <div class="input-group">
+                                <label>Measurement Metric Unit</label>
+                                <input type="text" name="measurement_unit" id="unitType" placeholder="e.g., %, Ratio, Days" required>
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Live Milestone Completion Match Preview</span>
+                            <div class="generated-percentage-box" id="progressPreview">0% Completed</div>
+                        </div>
+
+                        <button type="submit" class="submit-goals-btn">
+                            <i class="fa-solid fa-location-crosshairs"></i> Anchor Performance Target
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Metric Milestones</h3>
+                    <div class="goals-table-wrapper">
+                        <table class="goals-table">
+                            <thead>
+                                <tr>
+                                    <th>Strategic Goal Focus</th>
+                                    <th>KPI Objective Target</th>
+                                    <th>Status Value</th>
+                                    <th>Milestone Progress</th>
+                                    <th style="text-align: center;">Execution</th>
+                                </tr>
+                            </thead>
+                            <tbody id="goalsTableBody">
+                                <!-- Core Dynamic Django Records Loop Block -->
+                                {% for target in targets %}
+                                <tr class="goal-row">
+                                    <td>
+                                        <span class="goal-pillar">
+                                            {% if "Availability" in target.parent_goal %}
+                                                <i class="fa-solid fa-shield" style="color:#9b5de5;"></i>
+                                            {% elif "Cash Flow" in target.parent_goal %}
+                                                <i class="fa-solid fa-sack-dollar" style="color:#f15bb5;"></i>
+                                            {% elif "Storage" in target.parent_goal %}
+                                                <i class="fa-solid fa-warehouse" style="color:#00bbf9;"></i>
+                                            {% else %}
+                                                <i class="fa-solid fa-bullseye" style="color:#00f5d4;"></i>
+                                            {% endif %}
+                                            {{ target.parent_goal }}
+                                        </span>
+                                    </td>
+                                    <td class="kpi-title">{{ target.kpi_name }}</td>
+                                    <td>{{ target.current_value }}{{ target.measurement_unit }} of {{ target.target_value }}{{ target.measurement_unit }}</td>
+                                    <td>
+                                        <div class="progress-container">
+                                            <div class="progress-bar-fill" style="width: {{ target.progress_percentage }}%;"></div>
+                                            <span class="progress-text">{{ target.progress_percentage }}%</span>
+                                        </div>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <button class="delete-btn" style="opacity: 0.5; cursor: not-allowed;"><i class="fa-solid fa-lock"></i></button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No performance blueprints committed to strategic target logs yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operational System Guides -->
+                <div class="info-panel">
+                    <h2>System Instructions &amp; Framework</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-compass"></i>
+                            <h3>Strategic Goals vs. Operational Targets</h3>
+                        </div>
+                        <p><strong>Goals</strong> represent broad ambitions designed to protect operating health. <strong>Targets</strong> are specific metrics utilized to audit progress.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Scripts Instant Controls -->
+    <script>
+        function calculateLiveTarget() {
+            const current = parseFloat(document.getElementById('currentVal').value) || 0;
+            const target = parseFloat(document.getElementById('targetVal').value) || 0;
+            
+            if (target === 0) {
+                document.getElementById('progressPreview').innerText = '0% Completed';
+                return;
+            }
+
+            let progress = ((current / target) * 100).toFixed(1);
+            if (progress > 100) progress = 100;
+            if (progress < 0) progress = 0;
+
+            document.getElementById('progressPreview').innerText = `${progress}% Completed`;
+        }
+
+        function filterTargets() {
+            const query = document.getElementById('targetSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.goal-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

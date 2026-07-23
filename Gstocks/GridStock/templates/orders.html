@@ -1,0 +1,314 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Orders Command Hub - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'orders.css' %}">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item active"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+        <!-- Custom User Welcome Badge -->
+        <div class="sidebar-footer">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Khush</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        
+        <!-- Top Nav-bar containing ONLY Search Bar -->
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="orderSearch" placeholder="Search orders by ID, warehouse locations, product SKU, or status flags..." onkeyup="filterOrders()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            <!-- Page Title -->
+            <div class="section-title">
+                <h1>Unified Orders Command Hub</h1>
+                <p>Centralize outbound Sales Orders (customer), inbound Purchase Orders (restocking), and inter-warehouse Transfer Orders.</p>
+            </div>
+
+            <!-- Django Error Alert Banner -->
+            {% if error %}
+            <div class="alert alert-danger" style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 20px; border-radius: 8px; margin-bottom: 25px; font-weight: 600;">
+                <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Core Orders Metrics Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Outbound Sales Orders</span>
+                        <div class="hero-footer"><span class="hero-count" id="salesCount">0 Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-arrow-down-short-wide"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Inbound Purchase Orders</span>
+                        <div class="hero-footer"><span class="hero-count" id="purchaseCount">0 Pending</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-arrows-spin"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Warehouse Transfers</span>
+                        <div class="hero-footer"><span class="hero-count" id="transferCount">0 En Route</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-dollar-sign"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Pending Fulfillment Value</span>
+                        <div class="hero-footer"><span class="hero-count" id="fulfillmentValue">$0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="orders-split-layout">
+                
+                <!-- Left Column: Order Generation & Registry -->
+                <div class="form-panel">
+                    <div class="panel-header-row">
+                        <h2>Order Log & Dispatch</h2>
+                    </div>
+
+                    <!-- Add Order Form (Connected directly to Django backend view) -->
+                    <form class="order-form" method="POST" action="/orders">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Entity / Client / Supplier</label>
+                                <input type="text" name="target_entity" placeholder="e.g., Target Corp / Apex Components" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Order Type</label>
+                                <select name="order_type" required>
+                                    <option value="Sales Order">Sales Order (Outbound)</option>
+                                    <option value="Purchase Order">Purchase Order (Inbound Restock)</option>
+                                    <option value="Transfer Order">Transfer Order (Inter-Warehouse)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Route / Node Scope</label>
+                                <input type="text" name="route_scope" placeholder="e.g., WH-Alpha → WH-Beta" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Total Value ($)</label>
+                                <input type="number" step="0.01" name="total_value" placeholder="e.g., 2450.00" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Initial Status</label>
+                                <select name="status" required>
+                                    <option value="Processing">Processing</option>
+                                    <option value="In Transit">In Transit</option>
+                                    <option value="Fulfilled">Fulfilled</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-order-btn">
+                            <i class="fa-solid fa-cart-flatbed-suitcase"></i> Provision & Record New Order
+                        </button>
+                    </form>
+
+                    <!-- Active Orders Ledger -->
+                    <h3 class="list-heading">System Operations Ledger</h3>
+                    <div class="order-table-wrapper">
+                        <table class="order-table">
+                            <thead>
+                                <tr>
+                                    <th>Order Reference / Entity</th>
+                                    <th>Type Classification</th>
+                                    <th>Fulfillment Route</th>
+                                    <th>Value Bracket</th>
+                                    <th>Operational Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderTableBody">
+                                {% for order in orders %}
+                                <tr data-type="{{ order.order_type }}" data-value="{{ order.total_value }}" data-status="{{ order.status }}">
+                                    <td>
+                                        <div class="order-identity">
+                                            <strong>#ORD-{{ order.id }}</strong>
+                                            <span>{{ order.target_entity }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="type-badge {% if order.order_type == 'Sales Order' %}badge-sales{% elif order.order_type == 'Purchase Order' %}badge-purchase{% else %}badge-transfer{% endif %}">
+                                            {{ order.order_type }}
+                                        </span>
+                                    </td>
+                                    <td><span class="route-info"><i class="fa-solid fa-route"></i> {{ order.route_scope }}</span></td>
+                                    <td><strong>${{ order.total_value }}</strong></td>
+                                    <td>
+                                        <span class="status-indicator {% if order.status == 'Processing' %}status-processing{% elif order.status == 'In Transit' %}status-transit{% else %}status-fulfilled{% endif %}">
+                                            {{ order.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="/orders/delete/{{ order.id }}" class="delete-btn" onclick="return confirm('Remove order profile permanently?')">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                        <i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                                        No orders registered in the database catalog yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Instructions, Operations & Flow Analytics -->
+                <div class="info-panel">
+                    <h2>Fulfillment Routing & Mechanics</h2>
+                    
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-nodes"></i>
+                            <h3>1. Outbound Sales Orders</h3>
+                        </div>
+                        <p>Customer acquisition channels push order lists down to shipping centers. The IMS performs instant stock allocations, reserving items to avoid double-allocation.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-truck-ramp-box"></i>
+                            <h3>2. Inbound Purchase Orders</h3>
+                        </div>
+                        <p>Reorder points trigger outbound restocking commands directly to your third-party vendors. System checks verify shipping invoices match physical counts at receiving docks.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i>
+                            <h3>3. Inter-Warehouse Transfers</h3>
+                        </div>
+                        <p>Moving inventory between fulfillment nodes (e.g., Central Depot to Retail Fronts) balancing localized demand spikes without purchasing redundant supply units.</p>
+                    </div>
+
+                    <!-- Flow Diagram Representation -->
+                    <div class="comparison-container">
+                        <h3>Channel Operational Status</h3>
+                        <div class="table-container">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>Flow Sector</th>
+                                        <th>Allocation Priority</th>
+                                        <th>Validation Gate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Sales (Outbound)</strong></td>
+                                        <td>High Priority</td>
+                                        <td>Payment Authorized</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Purchase (Inbound)</strong></td>
+                                        <td>Standard Queue</td>
+                                        <td>Invoice Matching</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Transfer (Inter-Node)</strong></td>
+                                        <td>Dynamic Balance</td>
+                                        <td>Receiving Verification</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Client-Side State Calculation Rules -->
+    <script>
+        function filterOrders() {
+            const query = document.getElementById('orderSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#orderTableBody tr');
+
+            rows.forEach(row => {
+                if (row.cells.length < 6) return; // Skip empty list state warning row
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+            recalculateOverview();
+        }
+
+        function recalculateOverview() {
+            const rows = document.querySelectorAll('#orderTableBody tr');
+            let sales = 0;
+            let purchases = 0;
+            let transfers = 0;
+            let pendingValue = 0;
+
+            rows.forEach(row => {
+                if (row.cells.length < 6) return; // Skip empty list state warning row
+
+                if (row.style.display !== 'none') {
+                    const type = row.getAttribute('data-type');
+                    const status = row.getAttribute('data-status');
+                    const val = parseFloat(row.getAttribute('data-value')) || 0;
+
+                    if (type === 'Sales Order') sales++;
+                    if (type === 'Purchase Order') purchases++;
+                    if (type === 'Transfer Order') transfers++;
+
+                    if (status !== 'Fulfilled') {
+                        pendingValue += val;
+                    }
+                }
+            });
+
+            document.getElementById('salesCount').innerText = `${sales} Outbound`;
+            document.getElementById('purchaseCount').innerText = `${purchases} Restocking`;
+            document.getElementById('transferCount').innerText = `${transfers} Active`;
+            document.getElementById('fulfillmentValue').innerText = `$${pendingValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        // Auto-run summary calculations on page load
+        window.onload = recalculateOverview;
+    </script>
+</body>
+</html>

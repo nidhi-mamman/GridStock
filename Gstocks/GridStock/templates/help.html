@@ -1,0 +1,180 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Support - GridStock KB</title>
+    <link rel="stylesheet" href={% static 'help.css' %}>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item active"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Content Panel Area (No Top Header Navbar) -->
+    <main class="main-container">
+        <section class="content-body">
+            
+            <!-- Page Section Main Title -->
+            <div class="section-title">
+                <h1>Help Center & System Guide</h1>
+                <p>Understand the technical workflow, core modules, and system configurations of Stockify.</p>
+            </div>
+
+            <!-- Features Quick Look (Recreated from Dashboard Color Blocks) -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">System Modules</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">12 Features Available</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-book-open"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Setup Instructions</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">Step-by-Step Guides</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-gears"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">System Workings</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">Automated Workflow</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-headset"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Technical Support</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">24/7 Admin Desk</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Split Panel Grid: Feature Explanations, Workings, & FAQs -->
+            <div class="help-split-layout">
+                
+                <!-- Left Column: Layout Features & Working Instructions -->
+                <div class="instructions-panel">
+                    <h2>Core Features Explained</h2>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon-box"><i class="fa-solid fa-list-check"></i></div>
+                        <div class="feature-text">
+                            <h3>Stock Audit & Invoices</h3>
+                            <p>Manually run cyclical checks against physical stocks. Reconcile storage metrics instantly while generating detailed business billing PDF logs for accounting teams.</p>
+                        </div>
+                    </div>
+
+                    <div class="feature-item">
+                        <div class="feature-icon-box"><i class="fa-solid fa-barcode"></i></div>
+                        <div class="feature-text">
+                            <h3>SKU Generator & Categories</h3>
+                            <p>Generate alphanumeric codes and unique scannable structural patterns to classify inbound item entries safely into customizable, filterable item groups.</p>
+                        </div>
+                    </div>
+
+                    <div class="feature-item">
+                        <div class="feature-icon-box"><i class="fa-solid fa-bell-concierge"></i></div>
+                        <div class="feature-text">
+                            <h3>Low Stock Alerts Config</h3>
+                            <p>Define absolute threshold values for specialized supply chains. Automated systems alert your dispatch teams immediately when metrics hit minimum emergency flags.</p>
+                        </div>
+                    </div>
+
+                    <div class="feature-item">
+                        <div class="feature-icon-box"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="feature-text">
+                            <h3>Analytics & Reporting</h3>
+                            <p>Evaluate real-time graphs displaying high-performing products, supply speed, and transaction sheets for quick export into Excel formats.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Dropdown FAQs -->
+                <div class="faq-panel">
+                    <h2>Frequently Asked Questions</h2>
+
+                    <div class="faq-accordion">
+                        <div class="faq-item" onclick="toggleFaq(this)">
+                            <div class="faq-question">
+                                <span>How do I configure product alert thresholds?</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                <p>Open your product parameters under item catalogs, select the individual item line, choose the minimum threshold buffer, and save. System automated processes handle the remaining background triggers seamlessly.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item" onclick="toggleFaq(this)">
+                            <div class="faq-question">
+                                <span>Can multiple personnel update the inventory at once?</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                <p>Yes. Utilizing the 'Staff Access' module allows multi-user concurrent management panels to secure multi-point transactional adjustments on storage counters concurrently without sync collision loops.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item" onclick="toggleFaq(this)">
+                            <div class="faq-question">
+                                <span>Where do I track historical stock modifications?</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                <p>All operations are securely timestamped inside the 'Stock Logs' interface view. Search through individual user IDs, actions performed, or item tags over custom intervals.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item" onclick="toggleFaq(this)">
+                            <div class="faq-question">
+                                <span>How do purchase order triggers send to suppliers?</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                <p>Once low-capacity triggers activate, purchase system utilities draft requisition forms using attached verified profiles for immediate procurement processing approvals.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- JavaScript For Accordion Toggle Action -->
+    <script>
+        function toggleFaq(element) {
+            element.classList.toggle('open');
+        }
+    </script>
+</body>
+</html>

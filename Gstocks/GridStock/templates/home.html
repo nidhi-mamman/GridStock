@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Inventory & Stock Management System</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <!-- Font Awesome for modern dashboard icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-container">
+
+        <!-- Top Header Bar -->
+        <header class="top-header">
+            <div class="logo-area">
+                <span class="brand-badge">KB</span>
+                <span class="brand-name">GridStock</span>
+            </div>
+            <!-- Added id and onkeyup event to trigger the filter function -->
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="dashboardSearch" placeholder="Search inventory services..." onkeyup="filterServices()">
+            </div>
+            <div class="header-actions">
+                <a href="http://127.0.0.1:8000/admin/" style="text-decoration: none;"><span class="panel-tag" >Admin Panel</span></a>
+                <div class="user-menu">
+                    {% if request.session.user_id %}
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            {{ request.session.username|slice:":1"|upper }}
+                        </div>
+                        <span class="welcome-text">
+                            Welcome {{ request.session.username }}
+                        </span>
+                        <div class="dropdown">
+                            <a href="{% url 'logout' %}">Logout</a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <a href="/login" class="login-btn">
+                        <i class="fa-solid fa-user"></i> Login
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Content Grid -->
+        <section class="content-body">
+            <div class="section-title">
+                <h1>Inventory Services</h1>
+                <p>Track, manage, and optimize your live stock levels seamlessly.</p>
+            </div>
+
+            <!-- Top Colored Overview Cards -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-warehouse"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Stock</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">14k</span>
+                            <i class="fa-solid fa-bell hero-noti"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Low Stock Alerts</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">5</span>
+                            <i class="fa-solid fa-bell hero-noti"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Shipments</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">21</span>
+                            <i class="fa-solid fa-bell hero-noti"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-shop"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Suppliers</span>
+                        <div class="hero-footer">
+                            <span class="hero-count">17</span>
+                            <i class="fa-solid fa-bell hero-noti"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Functional Service Grid (Added id="servicesGridContainer") -->
+            <div class="services-grid" id="servicesGridContainer">
+                <!-- Row 1 -->
+                <a href="/audit" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-list-check"></i></div>
+                        <h3>Stock Audit</h3>
+                    </div>
+                </a>
+                <a href="/SKU" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-barcode"></i></div>
+                        <h3>SKU Generator</h3>
+                    </div>
+                </a>
+                <a href="/purchase" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                        <h3>Purchase Orders</h3>
+                    </div>
+                </a>
+                <a href="/analytics" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-chart-line"></i></div>
+                        <h3>Analytics</h3>
+                    </div>
+                </a>
+                <a href="/categories" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-tags"></i></div>
+                        <h3>Categories</h3>
+                    </div>
+                </a>
+                <a href="/restock" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                        <h3>Restock Schedule</h3>
+                    </div>
+                </a>
+                <!-- Row 2 -->
+                <a href="/goals" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-bullseye"></i></div>
+                        <h3>Goals & Targets</h3>
+                    </div>
+                </a>
+                <a href="/logs" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-boxes-packing"></i></div>
+                        <h3>Stock Logs</h3>
+                    </div>
+                </a>
+                <a href="/invoices" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-folder-open"></i></div>
+                        <h3>Invoices</h3>
+                    </div>
+                </a>
+                <a href="/staff" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-users-gear"></i></div>
+                        <h3>Staff Access</h3>
+                    </div>
+                </a>
+                <a href="/alert" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-bell-concierge"></i></div>
+                        <h3>Alert Config</h3>
+                    </div>
+                </a>
+                <a href="/reports" style="text-decoration: none;">
+                    <div class="service-card">
+                        <div class="service-icon"><i class="fa-solid fa-newspaper"></i></div>
+                        <h3>Reports</h3>
+                    </div>
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Client-Side Instant Real-Time Search Filter Function -->
+    <script>
+        function filterServices() {
+            // Get the user's input value and convert to lowercase for case-insensitive matching
+            const query = document.getElementById('dashboardSearch').value.toLowerCase();
+            
+            // target the anchor wrapper links within the service grid container
+            const cards = document.querySelectorAll('#servicesGridContainer > a');
+            
+            cards.forEach(card => {
+                // Find the h3 header text inside the card element
+                const serviceTitle = card.querySelector('h3').innerText.toLowerCase();
+                
+                // If the title contains the search query string, display it; otherwise, hide it
+                if (serviceTitle.includes(query)) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+    </script>
+    
+</body>
+
+</html>

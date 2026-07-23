@@ -1,0 +1,201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Logs - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'logs.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="logSearch" placeholder="Search logs by SKU, operator, destination..." onkeyup="filterLogs()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-check-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Chronological Stock Logs</h1>
+                <p>A comprehensive, immutable audit trail documenting every product movement, adjustment, and warehouse transition.</p>
+            </div>
+
+            <!-- Dynamic Operational Metrics Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-list-check"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Movements Logged</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalLogsCount">{{ total_movements }} Entr{{ total_movements|pluralize:"y,ies" }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-circle-arrow-down"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Inbound Transits</span>
+                        <div class="hero-footer"><span class="hero-count" id="inboundCount">{{ inbound_count }} Inbound</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-circle-arrow-up"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Outbound Deliveries</span>
+                        <div class="hero-footer"><span class="hero-count" id="outboundCount">{{ outbound_count }} Outbound</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-user-shield"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Operators</span>
+                        <div class="hero-footer"><span class="hero-count">4 System Admins</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Interactive Split Layout -->
+            <div class="logs-split-layout">
+                <div class="form-panel">
+                    <h2>Record Manual Inventory Movement</h2>
+                    <form class="log-form" method="POST" action="{% url 'stocklogs' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Product Name / SKU</label>
+                                <input type="text" name="item_name" id="logItemName" placeholder="e.g., Wireless Headset" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Operator Name</label>
+                                <input type="text" name="operator_name" id="logOperator" placeholder="e.g., Jane Doe" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Quantity Delta</label>
+                                <input type="number" name="quantity_delta" id="logQty" placeholder="e.g., -50 or +120" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Destination / Source</label>
+                                <input type="text" name="location" id="logLocation" placeholder="e.g., Bay C, Supplier A" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Action Type</label>
+                                <select name="action_type" id="logActionType" required>
+                                    <option value="Inbound">Inbound (Stock addition)</option>
+                                    <option value="Outbound">Outbound (Stock dispatch)</option>
+                                    <option value="Adjustment">Internal Adjustment (Audit fix)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="submit-log-btn">
+                            <i class="fa-solid fa-pen-nib"></i> Commit Movement Log
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Chronological History Ledger</h3>
+                    <div class="logs-table-wrapper">
+                        <table class="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Product / SKU</th>
+                                    <th>Qty Change</th>
+                                    <th>Location / Destination</th>
+                                    <th>Action</th>
+                                    <th>Operator</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <!-- Core Dynamic Django Records Processing Loop -->
+                                {% for log in logs %}
+                                <tr class="log-row" data-action="{{ log.action_type }}">
+                                    <td class="timestamp">{{ log.timestamp|date:"Y-m-d H:i" }}</td>
+                                    <td class="item-title">{{ log.item_name }}</td>
+                                    <td class="{% if log.quantity_delta < 0 %}negative-variant{% else %}positive-variant{% endif %}">
+                                        {% if log.quantity_delta > 0 %}+{% endif %}{{ log.quantity_delta }}
+                                    </td>
+                                    <td>{{ log.location }}</td>
+                                    <td>
+                                        <span class="status-badge {% if log.action_type == 'Inbound' %}inbound{% elif log.action_type == 'Outbound' %}outbound{% else %}adjustment{% endif %}">
+                                            {{ log.get_action_type_display }}
+                                        </span>
+                                    </td>
+                                    <td class="operator-name">{{ log.operator_name }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No structural movements logged in database archives yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operational System Guides -->
+                <div class="info-panel">
+                    <h2>Help &amp; Stock Logs Instructions</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <h3>Why Keep Chronological Stock Logs?</h3>
+                        </div>
+                        <p>A stock log acts as an immutable, real-time audit trail. It tells you exactly **when** stock shifted, **how much** was altered, **where** the goods went, and **who** signed off on the transition.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Instanced Filters -->
+    <script>
+        function filterLogs() {
+            const query = document.getElementById('logSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.log-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

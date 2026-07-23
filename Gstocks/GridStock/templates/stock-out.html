@@ -1,0 +1,369 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock-Out Prevention & Incident Monitor - GridStock KB</title>
+    <link rel="stylesheet" href={% static 'stock-out.css' %}>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item active"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Khush</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        
+        <!-- Top Nav-bar containing ONLY Search Bar -->
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="stockOutSearch" placeholder="Search incidents by product title, SKU, or supplier..." onkeyup="filterStockOuts()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            <!-- Page Title -->
+            <div class="section-title">
+                <h1>Stock-Out Prevention & Incident Monitor</h1>
+                <p>Track critical inventory deficits, manage safety stock buffers, and configure automated lead-time triggers to protect customer fulfillment pipelines.</p>
+            </div>
+
+            <!-- Stock-Out High-Priority Metrics -->
+            <div class="overview-grid">
+                <div class="card-hero red">
+                    <div class="hero-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Stock-Outs</span>
+                        <div class="hero-footer"><span class="hero-count" id="activeStockOuts">0 Items</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">High Risk of Stock-Out</span>
+                        <div class="hero-footer"><span class="hero-count" id="highRiskCount">0 Items</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Safety Buffer Level</span>
+                        <div class="hero-footer"><span class="hero-count" id="averageBuffer">0 Units</span></div>
+                    </div>
+                </div>
+                <div class="card-hero green">
+                    <div class="hero-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Pending Restock Shipments</span>
+                        <div class="hero-footer"><span class="hero-count" id="pendingRestocks">0 Shipments</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout -->
+            <div class="stock-split-layout">
+                
+                <!-- Left Column: Incident Monitor Ledger -->
+                <div class="form-panel">
+                    <div class="panel-header-row">
+                        <h2>Live Prevention Ledger</h2>
+                        <button class="api-refresh-btn" onclick="fetchAPIStockData()">
+                            <i class="fa-solid fa-rotate"></i> Reload Incidents
+                        </button>
+                    </div>
+
+                    <div class="product-table-wrapper">
+                        <table class="product-table">
+                            <thead>
+                                <tr>
+                                    <th>Product Details</th>
+                                    <th>Logistics SKU</th>
+                                    <th>Stock Level / Buffer</th>
+                                    <th>Lead Time (Days)</th>
+                                    <th>Run-Out Estimate</th>
+                                    <th>Mitigation Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockOutTableBody">
+                                <tr class="loading-state-row">
+                                    <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Instantiating replenishment triggers and calculating run-out curves...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Mitigation Instructions & Operational Guide -->
+                <div class="info-panel">
+                    <h2>Prevention Framework</h2>
+                    
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-notch"></i>
+                            <h3>What is a Stock-Out?</h3>
+                        </div>
+                        <p>A stock-out occurs when demand is present but inventory is unavailable. This leads to immediately lost conversions, severe backorders, and degraded brand confidence.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-compress"></i>
+                            <h3>Determining Safety Stock</h3>
+                        </div>
+                        <p>Protect your catalog from spikes in order volume and supplier transit delays by maintaining an explicit buffer. The baseline equation is:</p>
+                        <p style="margin-top: 8px; font-family: monospace; font-weight: bold; background: #fafbfc; padding: 8px; border-radius: 4px; text-align: center;">
+                            Safety Stock = (Max Sales &times; Max Lead) &minus; (Avg Sales &times; Avg Lead)
+                        </p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-clock"></i>
+                            <h3>Lead Time Reorder Point (ROP)</h3>
+                        </div>
+                        <p>System alerts automatically generate purchase orders when available units drop below the transit lead time requirement, ensuring restock arrivals lands prior to zero stock levels.</p>
+                    </div>
+
+                    <!-- Supplier Lead Time Evaluation Matrix -->
+                    <div class="comparison-container">
+                        <h3>Critical Action Protocols</h3>
+                        <div class="table-container">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>Threat Level</th>
+                                        <th>Runout ETA</th>
+                                        <th>Protocol Standard</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="status-badge threat-high">Critical Stock-Out</span></td>
+                                        <td>0 Days (Depleted)</td>
+                                        <td>Airfreight Expediters / Alternative Supplier</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="status-badge threat-med">High Risk Warning</span></td>
+                                        <td>&lt; 5 Days remaining</td>
+                                        <td>Contact Supplier / Set High-Priority Transit</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="status-badge threat-low">Secured Buffer</span></td>
+                                        <td>&gt; 15 Days remaining</td>
+                                        <td>Standard Ocean / Ground Routing</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- UI Interaction Script Engine -->
+    <script>
+        async function fetchAPIStockData() {
+            const tableBody = document.getElementById('stockOutTableBody');
+            tableBody.innerHTML = `
+                <tr class="loading-state-row">
+                    <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Calculating live replenishment timelines...
+                    </td>
+                </tr>`;
+
+            try {
+                const response = await fetch('https://fakestoreapi.com/products');
+                const products = await response.json();
+                
+                tableBody.innerHTML = '';
+
+                // Generate operational variables
+                const mockStockOutData = [
+                    { sku: 'ELE-KEY-PRO', onHand: 0, safetyStock: 15, leadTime: 12, salesPerWeek: 35, status: 'Out of Stock' },
+                    { sku: 'M-HOOD-NAVY', onHand: 3, safetyStock: 8, leadTime: 7, salesPerWeek: 12, status: 'Critical' },
+                    { sku: 'M-JKT-LEATH', onHand: 24, safetyStock: 10, leadTime: 14, salesPerWeek: 15, status: 'Secured' },
+                    { sku: 'W-JEAN-SLIM', onHand: 5, safetyStock: 12, leadTime: 10, salesPerWeek: 20, status: 'Low Stock' },
+                    { sku: 'ACC-BAG-PACK', onHand: 48, safetyStock: 15, leadTime: 5, salesPerWeek: 22, status: 'Secured' }
+                ];
+
+                products.slice(0, 5).forEach((prod, index) => {
+                    const designConfig = mockStockOutData[index] || {
+                        sku: `SKU-PROD-${prod.id}`,
+                        onHand: Math.floor(Math.random() * 25),
+                        safetyStock: 10,
+                        leadTime: 8,
+                        salesPerWeek: 14,
+                        status: 'Secured'
+                    };
+
+                    addStockOutRow(
+                        prod.title,
+                        prod.category,
+                        designConfig.sku,
+                        designConfig.onHand,
+                        designConfig.safetyStock,
+                        designConfig.leadTime,
+                        designConfig.salesPerWeek,
+                        prod.image
+                    );
+                });
+
+                recalculateStockMetrics();
+
+            } catch (error) {
+                console.error("API failed to fetch catalog metrics:", error);
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Network configuration offline. Loading emergency status.
+                        </td>
+                    </tr>`;
+                loadFallbackStockOuts();
+            }
+        }
+
+        function loadFallbackStockOuts() {
+            const tableBody = document.getElementById('stockOutTableBody');
+            tableBody.innerHTML = '';
+            addStockOutRow('Mechanical RGB Keyboard', 'Electronics', 'ELE-KEY-RGB', 0, 15, 12, 30, '');
+            addStockOutRow('Traveler Pack 45L', 'Luggage', 'LUG-TRAV-45', 4, 10, 8, 14, '');
+            recalculateStockMetrics();
+        }
+
+        function addStockOutRow(name, category, sku, onHand, safetyStock, leadTime, salesPerWeek, imgUrl) {
+            const tableBody = document.getElementById('stockOutTableBody');
+            const row = document.createElement('tr');
+            row.setAttribute('data-onhand', onHand);
+            row.setAttribute('data-safety', safetyStock);
+
+            // Compute runout velocity
+            const dailySalesRate = salesPerWeek / 7;
+            const daysRemaining = dailyHrsLeft(onHand, dailySalesRate);
+            
+            let threatBadge = '';
+            let threatClass = '';
+            if (onHand === 0) {
+                threatBadge = '<span class="status-badge threat-high">Out of Stock</span>';
+                threatClass = 'stock-out-critical';
+            } else if (onHand < safetyStock) {
+                threatBadge = '<span class="status-badge threat-med">Low Stock Warning</span>';
+                threatClass = 'stock-out-warn';
+            } else {
+                threatBadge = '<span class="status-badge threat-low">Healthy Buffer</span>';
+                threatClass = 'stock-out-safe';
+            }
+
+            const imgPlaceholder = imgUrl ? `<img src="${imgUrl}" class="item-img" alt="${name}">` : `<div class="img-fallback"><i class="fa-solid fa-box"></i></div>`;
+            
+            row.innerHTML = `
+                <td>
+                    <div class="product-identity">
+                        ${imgPlaceholder}
+                        <div class="identity-meta">
+                            <strong>${name}</strong>
+                            <span>${category}</span>
+                        </div>
+                    </div>
+                </td>
+                <td><code>${sku}</code></td>
+                <td>
+                    <div class="stock-progress-container">
+                        <strong class="${threatClass}">${onHand} units on hand</strong>
+                        <span style="font-size: 11px; color: var(--text-muted);">Safety Cap: ${safetyStock}</span>
+                    </div>
+                </td>
+                <td><strong>${leadTime} Days</strong></td>
+                <td>
+                    <div class="runout-timer">
+                        <i class="fa-solid fa-hourglass-half"></i> <strong>${daysRemaining}</strong>
+                    </div>
+                </td>
+                <td>${threatBadge}</td>
+                <td><button class="restock-btn" onclick="expediteRestock('${sku}')"><i class="fa-solid fa-truck-fast"></i> Expedite</button></td>
+            `;
+            tableBody.appendChild(row);
+        }
+
+        function dailyHrsLeft(onHand, dailyRate) {
+            if (onHand === 0) return 'Immediate Depletion';
+            const days = Math.round(onHand / dailyRate);
+            return `${days} Days Left`;
+        }
+
+        function expediteRestock(sku) {
+            alert(`Expedited Purchase Order successfully generated and sent to high-priority supplier for SKU: ${sku}`);
+        }
+
+        function filterStockOuts() {
+            const query = document.getElementById('stockOutSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#stockOutTableBody tr');
+
+            rows.forEach(row => {
+                if (row.classList.contains('loading-state-row')) return;
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+            recalculateStockMetrics();
+        }
+
+        function recalculateStockMetrics() {
+            const rows = document.querySelectorAll('#stockOutTableBody tr:not(.loading-state-row)');
+            let activeOut = 0;
+            let activeHighRisk = 0;
+            let sumSafetyCap = 0;
+            let counter = 0;
+
+            rows.forEach(row => {
+                if (row.style.display !== 'none') {
+                    const onHand = parseInt(row.getAttribute('data-onhand')) || 0;
+                    const safety = parseInt(row.getAttribute('data-safety')) || 0;
+                    
+                    if (onHand === 0) {
+                        activeOut++;
+                    } else if (onHand < safety) {
+                        activeHighRisk++;
+                    }
+                    sumSafetyCap += safety;
+                    counter++;
+                }
+            });
+
+            document.getElementById('activeStockOuts').innerText = `${activeOut} Items`;
+            document.getElementById('highRiskCount').innerText = `${activeHighRisk} Items`;
+            document.getElementById('averageBuffer').innerText = counter > 0 ? `${Math.round(sumSafetyCap / counter)} Units` : '0 Units';
+            document.getElementById('pendingRestocks').innerText = activeOut + activeHighRisk;
+        }
+
+        window.onload = fetchAPIStockData;
+    </script>
+</body>
+</html>

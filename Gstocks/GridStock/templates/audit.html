@@ -1,0 +1,176 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Audit - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'audit.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="auditSearch" placeholder="Search inventory audits, SKU entries..." onkeyup="filterAuditItems()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            <div class="section-title">
+                <h1>Stock & Inventory Audit</h1>
+                <p>Systematically verify that physical location stock counts perfectly match your financial database records.</p>
+            </div>
+
+            <!-- Audit Metrics Tracker Grid (Now Powered by Django Backend Context variables) -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Verified Lines</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalAuditedCount">{{ total_items }} Item{{ total_items|pluralize }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Discrepancies Caught</span>
+                        <div class="hero-footer"><span class="hero-count" id="discrepancyCount">{{ discrepancy_count }} Flagged</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Shrinkage Protection</span>
+                        <div class="hero-footer"><span class="hero-count">Active Monitor</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Accounting Sync</span>
+                        <div class="hero-footer"><span class="hero-count">Aligned Ledger</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="audit-split-layout">
+                <!-- Left Column: Django POST Form -->
+                <div class="form-panel">
+                    <h2>Record Physical Counts</h2>
+                    <form class="audit-form" method="POST" action="{% url 'audit' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Product Name / SKU</label>
+                                <input type="text" name="item_name" id="itemName" placeholder="e.g., Wireless Headset" required>
+                            </div>
+                            <div class="input-group">
+                                <label>System Recorded Quantity</label>
+                                <input type="number" name="system_qty" id="systemQty" placeholder="Database volume" min="0" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Physical Verified Quantity</label>
+                                <input type="number" name="physical_qty" id="physicalQty" placeholder="Actual count" min="0" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="submit-audit-btn">
+                            <i class="fa-solid fa-square-check"></i> Commit Count Verification
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Audit Verification Sheet</h3>
+                    <div class="audit-table-wrapper">
+                        <table class="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>Product Item</th>
+                                    <th>System Qty</th>
+                                    <th>Physical Qty</th>
+                                    <th>Variance</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="auditTableBody">
+                                {% for audit in audits %}
+                                <tr>
+                                    <td class="item-title">{{ audit.product_name }}</td>
+                                    <td>{{ audit.system_quantity }}</td>
+                                    <td>{{ audit.physical_quantity }}</td>
+                                    <td class="{% if audit.variance < 0 %}negative-variant{% elif audit.variance > 0 %}positive-variant{% endif %}">
+                                        {% if audit.variance > 0 %}+{{ audit.variance }}{% else %}{{ audit.variance }}{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if audit.status == "Perfect Match" %}
+                                            <span class="status-badge match">Perfect Match</span>
+                                        {% else %}
+                                            <span class="status-badge discrepancy">Discrepancy</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: var(--text-muted, #888);">No audit records verified yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operations Guide -->
+                <div class="info-panel">
+                    <h2>Help & Operations Guide</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <h3>Goal of Inventory Audits</h3>
+                        </div>
+                        <p>A stock audit is the systematic process of counting and verifying physical items to match them with financial records.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client-Side Instant Real-Time Search Filter Only -->
+    <script>
+        function filterAuditItems() {
+            const query = document.getElementById('auditSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#auditTableBody tr');
+            
+            rows.forEach(row => {
+                const titleEl = row.querySelector('.item-title');
+                if (!titleEl) return; // Skip empty fallback text row
+                
+                const itemName = titleEl.innerText.toLowerCase();
+                if (itemName.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

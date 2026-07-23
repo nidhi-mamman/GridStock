@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports &amp; Analytics - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'reports.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item active"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Khush</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="reportSearch" placeholder="Search generated reports..." onkeyup="filterReports()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-square-poll-vertical"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Inventory Intelligence Reports</h1>
+                <p>Analyze physical stock movements, audit absolute financial valuation, and trigger automated demand forecasting matrices.</p>
+            </div>
+
+            <!-- Dynamic Overview Dashboard Cards -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-sack-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Inventory Valuation</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalValuation">${{ total_valuation|floatformat:2 }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-shuffle"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Avg Turnover Ratio</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgTurnover">{{ turnover }}x / Year</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Sell-Through Rate</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgSellThrough">{{ sell_through }}%</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Compiled Metrics</span>
+                        <div class="hero-footer"><span class="hero-count" id="categoryCount">{{ reports_count }} Generated</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Operational Workspace Split Layout -->
+            <div class="reports-split-layout">
+                <div class="form-panel">
+                    <h2>Generate Analytical Report</h2>
+                    <form class="reports-form" method="POST" action="{% url 'reportsworkspace' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Scope Domain</label>
+                                <select name="scope_domain" id="reportScope" required>
+                                    <option value="Financial Asset Valuation">Financial Asset Valuation</option>
+                                    <option value="Stock Velocity &amp; Turnover">Stock Velocity &amp; Turnover</option>
+                                    <option value="Dead Stock &amp; Excess Analysis">Dead Stock &amp; Excess Analysis</option>
+                                    <option value="Under-Stock &amp; Reorder Audit">Under-Stock &amp; Reorder Audit</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Warehouse Location</label>
+                                <select name="warehouse_location" id="warehouseLoc" required>
+                                    <option value="Central Hub (A1)">Central Hub (A1)</option>
+                                    <option value="Eastern Depot (B4)">Eastern Depot (B4)</option>
+                                    <option value="West Logistics (C2)">West Logistics (C2)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Report Items Count</label>
+                                <input type="number" name="items_count" id="itemsCount" placeholder="e.g., 250" required oninput="calculateLiveForecast()">
+                            </div>
+                            <div class="input-group">
+                                <label>Estimated Value per Item ($)</label>
+                                <input type="number" step="0.01" name="avg_item_value" id="avgItemValue" placeholder="e.g., 45.00" required oninput="calculateLiveForecast()">
+                            </div>
+                            <div class="input-group">
+                                <label>Export File Format</label>
+                                <select name="export_format" id="exportFormat" required>
+                                    <option value="PDF Ledger">Structured PDF Ledger</option>
+                                    <option value="Excel CSV Sheet">Excel CSV Sheet</option>
+                                    <option value="JSON Data Payload">JSON Data Payload</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Live Projected Financial Scope</span>
+                            <div class="generated-valuation-box" id="valuationPreview">$0.00</div>
+                        </div>
+
+                        <button type="submit" class="submit-report-btn">
+                            <i class="fa-solid fa-file-invoice"></i> Execute Analytical Audit &amp; Compile
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Generated Analytical Archive</h3>
+                    <div class="reports-table-wrapper">
+                        <table class="reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Report Identifier</th>
+                                    <th>Scope Domain</th>
+                                    <th>Covered SKUs</th>
+                                    <th>Financial Base</th>
+                                    <th>Export State</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportsTableBody">
+                                <!-- Core Dynamic Django Records Interation Loop Block -->
+                                {% for report in reports %}
+                                <tr class="report-row">
+                                    <td class="report-id">{{ report.report_id }}</td>
+                                    <td class="scope-title">{{ report.scope_domain }}</td>
+                                    <td>{{ report.items_count }} SKUs Analyzed</td>
+                                    <td><strong>${{ report.financial_base }}</strong></td>
+                                    <td>
+                                        <span class="format-badge {% if report.export_format == 'PDF Ledger' %}f-pdf{% elif report.export_format == 'Excel CSV Sheet' %}f-csv{% else %}f-json{% endif %}">
+                                            {% if report.export_format == 'PDF Ledger' %}
+                                                <i class="fa-solid fa-file-pdf"></i> PDF Exported
+                                            {% elif report.export_format == 'Excel CSV Sheet' %}
+                                                <i class="fa-solid fa-file-csv"></i> CSV Exported
+                                            {% else %}
+                                                <i class="fa-solid fa-file-code"></i> JSON Exported
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No structural evaluation reports generated in inventory registers yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Framework Guides -->
+                <div class="info-panel">
+                    <h2>Analytical Directives &amp; Framework</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-cube"></i>
+                            <h3>Optimizing Stock Levels</h3>
+                        </div>
+                        <p>Continuous analytical reports highlight over-allocated cash margins trapped in high-volume categories, protecting warehouse space.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Search Filter and Forecast Box Scripts -->
+    <script>
+        function calculateLiveForecast() {
+            const count = parseFloat(document.getElementById('itemsCount').value) || 0;
+            const avgVal = parseFloat(document.getElementById('avgItemValue').value) || 0;
+            const totalVal = count * avgVal;
+            
+            document.getElementById('valuationPreview').innerText = `$${totalVal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+
+        function filterReports() {
+            const query = document.getElementById('reportSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.report-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

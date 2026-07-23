@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alert Configuration - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'alert.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="alertSearch" placeholder="Search active configurations, target SKUs..." onkeyup="filterAlerts()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-circle-check"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Automated Alert Configuration</h1>
+                <p>Define safety thresholds, capture lead-time variables, and orchestrate routing rules to prevent warehouse stockouts before they happen.</p>
+            </div>
+
+            <!-- Dynamic Alerts Summary Metric Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-bell"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Configurations</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalAlertsCount">{{ total_active }} Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Average Lead Time</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgLeadTime">{{ avg_lead }} Days</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-envelope-open-text"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Notifications Routed</span>
+                        <div class="hero-footer"><span class="hero-count" id="routedCount">{{ unique_channels }} Channel{{ unique_channels|pluralize }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Warnings</span>
+                        <div class="hero-footer"><span class="hero-count">Operational</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Workspace Layout -->
+            <div class="alert-split-layout">
+                
+                <!-- Left Column: Form Intake and Ledger Table -->
+                <div class="form-panel">
+                    <h2>Deploy New Trigger Threshold</h2>
+                    <form class="alert-form" method="POST" action="{% url 'alertsconfiguration' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Product SKU / Category</label>
+                                <input type="text" name="target_sku" id="targetSku" placeholder="e.g., iPhone 15 Pro, RAM-8GB-DDR5" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Notification Routing Channel</label>
+                                <select name="routing_channel" id="routingChannel" required>
+                                    <option value="Email Alert">Email Notification</option>
+                                    <option value="SMS Text">SMS Text Alert</option>
+                                    <option value="Dashboard Widget">Dashboard In-App Widget</option>
+                                    <option value="All Channels">Omni-Channel (All)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Min Threshold (Low-Stock)</label>
+                                <input type="number" name="min_threshold" id="minThreshold" placeholder="e.g., 15" required oninput="calculateLiveROP()">
+                            </div>
+                            <div class="input-group">
+                                <label>Max Threshold (Over-Stock)</label>
+                                <input type="number" name="max_threshold" id="maxThreshold" placeholder="e.g., 200" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Vendor Lead Time (Days)</label>
+                                <input type="number" name="lead_time" id="leadTime" placeholder="e.g., 7" required oninput="calculateLiveROP()">
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Live Estimated Reorder Point (ROP)</span>
+                            <div class="generated-alert-box" id="ropPreview">0 Units</div>
+                        </div>
+
+                        <button type="submit" class="submit-alert-btn">
+                            <i class="fa-solid fa-circle-plus"></i> Anchor Alert Configuration
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Alarm Configurations</h3>
+                    <div class="alert-table-wrapper">
+                        <table class="alert-table">
+                            <thead>
+                                <tr>
+                                    <th>Target Resource</th>
+                                    <th>Min / Max Range</th>
+                                    <th>Lead Time</th>
+                                    <th>Notification Routing</th>
+                                    <th style="text-align: center;">Deactivate</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alertTableBody">
+                                <!-- Core Dynamic Django Records Iteration Loop -->
+                                {% for rule in alert_rules %}
+                                <tr class="alert-row">
+                                    <td>
+                                        <span class="target-badge"><i class="fa-solid fa-box-archive"></i> {{ rule.target_sku }}</span>
+                                    </td>
+                                    <td><strong>{{ rule.min_threshold }}</strong> / <strong>{{ rule.max_threshold }}</strong> units</td>
+                                    <td>{{ rule.lead_time }} Days Lead</td>
+                                    <td>
+                                        <span class="channel-badge {% if rule.routing_channel == 'Email Alert' %}c-email{% elif rule.routing_channel == 'SMS Text' %}c-sms{% else %}c-widget{% endif %}">
+                                            {% if rule.routing_channel == 'Email Alert' %}
+                                                <i class="fa-solid fa-envelope"></i>
+                                            {% elif rule.routing_channel == 'SMS Text' %}
+                                                <i class="fa-solid fa-comment-sms"></i>
+                                            {% else %}
+                                                <i class="fa-solid fa-circle-exclamation"></i>
+                                            {% endif %}
+                                            {{ rule.get_routing_channel_display }}
+                                        </span>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <button class="delete-btn" style="opacity: 0.5; cursor: not-allowed;"><i class="fa-solid fa-lock"></i></button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No automated alert triggers deployed in operational database pools yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Framework Guides -->
+                <div class="info-panel">
+                    <h2>Threshold &amp; Notification Guide</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-arrow-down-short-wide"></i>
+                            <h3>Min &amp; Max Thresholds</h3>
+                        </div>
+                        <p><strong>Minimum Thresholds</strong> act as emergency low-stock guards, triggering instant replenishment actions.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Search Filter & Forecast Simulation Script -->
+    <script>
+        function calculateLiveROP() {
+            const minStock = parseFloat(document.getElementById('minThreshold').value) || 0;
+            const leadDays = parseFloat(document.getElementById('leadTime').value) || 0;
+            const dailyDemandSimulated = 3;
+
+            const calculatedROP = Math.ceil((dailyDemandSimulated * leadDays) + minStock);
+            document.getElementById('ropPreview').innerText = `${calculatedROP} Units`;
+        }
+
+        function filterAlerts() {
+            const query = document.getElementById('alertSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.alert-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

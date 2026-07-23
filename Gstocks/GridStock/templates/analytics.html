@@ -1,0 +1,203 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Analytics - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'analytics.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="analyticsSearch" placeholder="Search matrix configuration logs..." onkeyup="filterAnalyticsItems()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; margin-bottom: 8px;">
+                            <i class="fa-solid fa-info-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Inventory Analytics & Forecasting</h1>
+                <p>Convert real-time warehouse data into predictive actions to reduce holding overheads and eliminate stockouts.</p>
+            </div>
+
+            <!-- Analytical Metrics Tracker Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-chart-line"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Inventory Turnover Ratio</span>
+                        <div class="hero-footer"><span class="hero-count">6.4x / Year</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Dead Stock Identified</span>
+                        <div class="hero-footer"><span class="hero-count" id="deadStockCount">{{ dead_stock_estimate }} Active Items</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-percent"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Forecast Accuracy</span>
+                        <div class="hero-footer"><span class="hero-count">91.8%</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Holding Cost Reduction</span>
+                        <div class="hero-footer"><span class="hero-count">-$14,200</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout -->
+            <div class="analytics-split-layout">
+                <div class="form-panel">
+                    <h2>Calculate Optimal Reorder Point (ROP)</h2>
+                    <form class="analytics-form" method="POST" action="{% url 'inventoryanalytics' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Item Name / SKU</label>
+                                <input type="text" name="item_name" id="itemName" placeholder="e.g., UltraBook 15" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Avg. Daily Sales</label>
+                                <input type="number" name="daily_sales" id="dailySales" placeholder="e.g., 20" min="1" required oninput="calculateLiveROP()">
+                            </div>
+                            <div class="input-group">
+                                <label>Lead Time (Days)</label>
+                                <input type="number" name="lead_time" id="leadTime" placeholder="e.g., 7" min="1" required oninput="calculateLiveROP()">
+                            </div>
+                            <div class="input-group">
+                                <label>Safety Stock (Units)</label>
+                                <input type="number" name="safety_stock" id="safetyStock" placeholder="e.g., 50" min="0" required oninput="calculateLiveROP()">
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Calculated Reorder Point (ROP) Live Preview</span>
+                            <div class="generated-rop-box" id="ropPreview">0 Units</div>
+                        </div>
+
+                        <button type="submit" class="submit-analytics-btn">
+                            <i class="fa-solid fa-calculator"></i> Commit to Replenishment Matrix
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading" style="margin-top: 30px;">Configured Replenishment Limits</h3>
+                    <div class="analytics-table-wrapper">
+                        <table class="analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Product Item</th>
+                                    <th>Daily Sales</th>
+                                    <th>Lead Time</th>
+                                    <th>Safety Stock</th>
+                                    <th>ROP Trigger Limit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analyticsTableBody">
+                                <!-- Core Dynamic Django Records Processing Block -->
+                                {% for record in matrix_records %}
+                                <tr class="analytics-row">
+                                    <td class="item-title">{{ record.item_name }}</td>
+                                    <td>{{ record.daily_sales }} units</td>
+                                    <td>{{ record.lead_time_days }} days</td>
+                                    <td>{{ record.safety_stock }} units</td>
+                                    <td><span class="status-badge match">{{ record.reorder_point }} Units</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr class="no-data-row">
+                                    <td colspan="5" style="text-align: center; color: #7f8c8d; padding: 20px;">
+                                        No metrics committed to the replenishment matrix yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Instructions Guide -->
+                <div class="info-panel">
+                    <h2>Help & Analytical Insights</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-brain"></i>
+                            <h3>What is Predictive Inventory Analytics?</h3>
+                        </div>
+                        <p>Inventory analytics leverages historical order rhythms and datasets to balance operational tracking layers securely.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Scripts Calculation Processing Controls -->
+    <script>
+        function calculateLiveROP() {
+            const sales = parseFloat(document.getElementById('dailySales').value) || 0;
+            const lead = parseFloat(document.getElementById('leadTime').value) || 0;
+            const safety = parseFloat(document.getElementById('safetyStock').value) || 0;
+            
+            const rop = (sales * lead) + safety;
+            document.getElementById('ropPreview').innerText = `${rop} Units`;
+        }
+
+        function filterAnalyticsItems() {
+            const query = document.getElementById('analyticsSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.analytics-row');
+            
+            rows.forEach(row => {
+                const nameEl = row.querySelector('.item-title');
+                if (!nameEl) return;
+                
+                const name = nameEl.innerText.toLowerCase();
+                if (name.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login & Sign Up - Digital Inventory Management</title>
+    <link rel="stylesheet" href={% static 'login.css' %}>
+
+    <!-- Font Awesome for modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+   
+    <div class="auth-container">
+        <!-- Brand Header matching Dashboard Badge -->
+        <div class="auth-header">
+            <div class="brand-badge">KB</div>
+            <h2>GridStock</h2>
+            <p>Digital Inventory & Stock Management System</p>
+        </div>
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        <!-- Toggle Tabs between Sign In and Sign Up -->
+        <div class="auth-tabs">
+            <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+            <button class="tab-btn" onclick="switchTab('signup')">Register</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="login-form" class="auth-form active" action="/login" method="POST">
+            {% csrf_token %}
+            <div class="input-group">
+                <label for="login-email">Email Address</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" name="email" id="login-email" placeholder="name@company.com" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="label-row">
+                    <label for="login-password" >Password</label>
+                    <a href="#" class="form-link">Forgot?</a>
+                </div>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="login-password" name="password" placeholder="Enter password" required>
+                </div>
+            </div>
+
+            <div class="form-options">
+                <label class="checkbox-container">
+                    <input type="checkbox" checked>
+                    <span class="checkmark"></span>
+                    Remember this device
+                </label>
+            </div>
+
+            <button type="submit" class="submit-btn">Sign In to Dashboard</button>
+        </form>
+
+        <!-- SIGN UP (REGISTER) FORM -->
+        <form id="signup-form" class="auth-form" action="/register" method="POST">
+            {% csrf_token %}
+            <div class="input-group">
+                <label for="signup-name">Full Name</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="signup-name" placeholder="John Doe" name="fname" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="signup-email">Business Email</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" id="signup-email" placeholder="name@company.com" name="email" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="signup-password">Create Password</label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="signup-password" placeholder="Min. 8 characters" name="password"
+                        required>
+                </div>
+            </div>
+
+            <div class="form-options">
+                <label class="checkbox-container">
+                    <input type="checkbox" required>
+                    <span class="checkmark"></span>
+                    I agree to the Terms & Privacy Policy
+                </label>
+            </div>
+
+            <button type="submit" class="submit-btn register-btn">Create Account</button>
+        </form>
+    </div>
+
+    <!-- Simple JavaScript for Tab Toggling -->
+    <script>
+        function switchTab(type) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const forms = document.querySelectorAll('.auth-form');
+
+            tabs.forEach(tab => tab.classList.remove('active'));
+            forms.forEach(form => form.classList.remove('active'));
+
+            if (type === 'login') {
+                tabs[0].classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('signup-form').classList.add('active');
+            }
+        }
+    </script>
+      <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+     {% if success %}
+    <script>
+        Swal.fire({
+            icon: "success",
+            title: "Success",
+            text: "{{ success }}"
+        });
+    </script>
+    {% endif %}
+    {% if error %}
+    <script>
+        Swal.fire({
+            icon: "error",
+            title: "Oops...",
+            text: "{{ error }}"
+        });
+    </script>
+    {% endif %}
+  <script>
+    window.onload = function () {
+    {% if tab %}
+        switchTab("{{ tab }}");
+    {% endif %}
+}
+</script>
+</body>
+
+</html>

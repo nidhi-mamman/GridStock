@@ -1,0 +1,205 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restock Schedule - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'restock.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="scheduleSearch" placeholder="Search restock plans, supplier assignments..." onkeyup="filterSchedules()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-check-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Replenishment & Restock Schedule</h1>
+                <p>Strategize manual or automated reorders to maintain optimal warehouse levels without trapping unnecessary working capital.</p>
+            </div>
+
+            <!-- Dynamic Restock Metrics Tracking Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Scheduled Reorders</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalScheduleCount">{{ total_plans }} Active Plan{{ total_plans|pluralize }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-robot"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Automation Rules</span>
+                        <div class="hero-footer"><span class="hero-count">Enabled (Auto-Sync)</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Pending Supplier Intake</span>
+                        <div class="hero-footer"><span class="hero-count">2 Transits</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-sack-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Capital Under Protection</span>
+                        <div class="hero-footer"><span class="hero-count">Aligned Budget</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="restock-split-layout">
+                <div class="form-panel">
+                    <h2>Create Restock Blueprint</h2>
+                    <form class="restock-form" method="POST" action="{% url 'restockschedule' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Product Name / SKU</label>
+                                <input type="text" name="item_name" id="itemName" placeholder="e.g., Wireless Headset" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Supplier Partner</label>
+                                <input type="text" name="supplier_name" id="supplierName" placeholder="e.g., Nexus Logistics" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Reorder Volume (Qty)</label>
+                                <input type="number" name="reorder_qty" id="reorderQty" placeholder="e.g., 500" min="1" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Trigger Frequency</label>
+                                <select name="frequency" id="scheduleFrequency" required>
+                                    <option value="Weekly">Weekly Cycle</option>
+                                    <option value="Bi-Weekly">Bi-Weekly Cycle</option>
+                                    <option value="Monthly">Monthly Cycle</option>
+                                    <option value="Threshold">Threshold (When Stock &lt; 15%)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Execution Strategy</label>
+                                <select name="strategy" id="strategyType" required>
+                                    <option value="Automated">Automated (System Direct)</option>
+                                    <option value="Manual Approval">Manual (Requires Admin OK)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="submit-schedule-btn">
+                            <i class="fa-solid fa-calendar-plus"></i> Initialize Restock Plan
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Replenishment Schedules</h3>
+                    <div class="schedule-table-wrapper">
+                        <table class="schedule-table">
+                            <thead>
+                                <tr>
+                                    <th>Product / SKU</th>
+                                    <th>Supplier</th>
+                                    <th>Reorder Qty</th>
+                                    <th>Frequency</th>
+                                    <th>Execution Status</th>
+                                    <th style="text-align: center;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduleTableBody">
+                                <!-- Core Dynamic Django Records Processing Block -->
+                                {% for schedule in schedules %}
+                                <tr class="schedule-row">
+                                    <td class="item-title">{{ schedule.item_name }}</td>
+                                    <td>{{ schedule.supplier_name }}</td>
+                                    <td>{{ schedule.reorder_quantity }} Units</td>
+                                    <td>{{ schedule.get_frequency_display }}</td>
+                                    <td>
+                                        <span class="status-badge {% if schedule.strategy == 'Automated' %}automated{% else %}manual{% endif %}">
+                                            {{ schedule.get_strategy_display }}
+                                        </span>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <button class="delete-btn" style="opacity: 0.6; cursor: not-allowed;"><i class="fa-solid fa-lock"></i></button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No blueprints committed to deployment pipelines yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Hand Operations Column -->
+                <div class="info-panel">
+                    <h2>Help &amp; Restocking Framework</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-clock"></i>
+                            <h3>Why Standardize Replenishment?</h3>
+                        </div>
+                        <p>A structured Restock Schedule coordinates precisely <strong>when</strong> and <strong>how much</strong> stock to purchase.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Filtering Controls -->
+    <script>
+        function filterSchedules() {
+            const query = document.getElementById('scheduleSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.schedule-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

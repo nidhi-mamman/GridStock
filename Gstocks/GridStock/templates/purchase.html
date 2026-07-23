@@ -1,0 +1,206 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Orders - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'purchase.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Display Area -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="poSearch" placeholder="Search purchase orders..." onkeyup="filterOrders()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-circle-check"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Purchase Order Management</h1>
+                <p>Generate, configure, and issue legally binding corporate contract requests directly to verified suppliers.</p>
+            </div>
+
+            <!-- Dynamic Tracking Overview Grid Cards -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-file-invoice"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Draft Orders</span>
+                        <div class="hero-footer"><span class="hero-count">{{ draft_count }} Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Awaiting Acceptance</span>
+                        <div class="hero-footer"><span class="hero-count">{{ pending_count }} Pending</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-handshake"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Finalized Contracts</span>
+                        <div class="hero-footer"><span class="hero-count">{{ binding_count }} Binding</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Fulfilled Deliveries</span>
+                        <div class="hero-footer"><span class="hero-count">{{ closed_count }} Closed</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="po-split-layout">
+                <!-- Left Column: Form Builder Panel -->
+                <div class="form-panel">
+                    <h2>Create Purchase Order Request</h2>
+                    <form class="po-form" method="POST" action="{% url 'purchaseorders' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Vendor/Supplier</label>
+                                <select name="vendor" required>
+                                    <option value="">Select verified supplier...</option>
+                                    <option value="1">Logistics Hub Global</option>
+                                    <option value="2">Apex Packaging Corp</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Requested Product / Service</label>
+                                <input type="text" name="product_name" placeholder="Item name or SKU code" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Quantity</label>
+                                <input type="number" name="quantity" placeholder="0" min="1" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Agreed-Upon Unit Price ($)</label>
+                                <input type="number" name="unit_price" placeholder="0.00" step="0.01" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Payment Terms</label>
+                                <select name="payment_terms" required>
+                                    <option value="net30">Net 30 Days</option>
+                                    <option value="net60">Net 60 Days</option>
+                                    <option value="cod">Cash on Delivery</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Delivery Terms & Shipping Instructions</label>
+                            <textarea name="delivery_terms" placeholder="Specify freight arrangements, drop points..." rows="4" required></textarea>
+                        </div>
+
+                        <button type="submit" class="submit-po-btn">
+                            <i class="fa-solid fa-paper-plane"></i> Dispatch Draft Contract Order
+                        </button>
+                    </form>
+
+                    <!-- Dynamic Historical Database Table -->
+                    <h3 class="list-heading" style="margin-top: 40px; margin-bottom: 15px; font-weight: 600;">System Contract Ledger Logs</h3>
+                    <div style="background: #fff; border-radius: 8px; border: 1px solid #eaeaea; overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9em;">
+                            <thead>
+                                <tr style="background: #f8f9fa; border-bottom: 2px solid #eaeaea; color: #7f8c8d;">
+                                    <th style="padding: 12px;">Order Ref</th>
+                                    <th style="padding: 12px;">Vendor</th>
+                                    <th style="padding: 12px;">Product</th>
+                                    <th style="padding: 12px;">Total Value</th>
+                                    <th style="padding: 12px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="poTableBody">
+                                {% for order in orders %}
+                                <tr class="po-row" style="border-bottom: 1px solid #f5f5f5;">
+                                    <td style="padding: 12px; font-family: monospace; font-weight: bold; color: #2c3e50;">PO-{{ order.id }}</td>
+                                    <td style="padding: 12px;">{{ order.get_vendor_display }}</td>
+                                    <td class="po-product" style="padding: 12px;">{{ order.product_name }}</td>
+                                    <td style="padding: 12px; font-weight: 600; color: #27ae60;">${{ order.total_price }}</td>
+                                    <td style="padding: 12px;">
+                                        <span style="padding: 4px 8px; border-radius: 4px; font-size: 0.8em; font-weight: bold; background: #ffe0b2; color: #e65100;">
+                                            {{ order.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="padding: 20px; text-align: center; color: #95a5a6;">No purchase records processed in database logs yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operational Instructions -->
+                <div class="info-panel">
+                    <h2>Help &amp; Operating Instructions</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <h3>Contract Execution Principle</h3>
+                        </div>
+                        <p>A Purchase Order (PO) represents a formal request. Once accepted and acknowledged by your external vendor, it functions as a legally binding contract.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Real-time filtering engine script mapping inside client state -->
+    <script>
+        function filterOrders() {
+            const query = document.getElementById('poSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.po-row');
+            
+            rows.forEach(row => {
+                const text = row.querySelector('.po-product').innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

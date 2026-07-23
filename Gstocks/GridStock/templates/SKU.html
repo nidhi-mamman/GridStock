@@ -1,0 +1,199 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKU Generator - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'SKU.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Display Area -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="skuSearch" placeholder="Search generated SKUs..." onkeyup="filterSkus()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}" style="padding: 12px; border-radius: 6px; background-color: #e3f2fd; color: #0d47a1; margin-bottom: 8px;">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Automated SKU Generator</h1>
+                <p>Instantly construct standardized alphanumeric codes to unify warehouse tracking.</p>
+            </div>
+
+            <!-- Dynamic Metrics Tracker -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-barcode"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Generated Active SKUs</span>
+                        <div class="hero-footer"><span class="hero-count">{{ total_codes }} Codes</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-layer-group"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Category Maps Active</span>
+                        <div class="hero-footer"><span class="hero-count">{{ unique_groups }} Groups</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-warehouse"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Tracked Warehouses</span>
+                        <div class="hero-footer"><span class="hero-count">4 Locations</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Generation Mode</span>
+                        <div class="hero-footer"><span class="hero-count">Auto-Standard</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sku-split-layout">
+                <!-- Left Column: Configuration Form -->
+                <div class="form-panel">
+                    <h2>Configure Product Attributes</h2>
+                    <form class="sku-form" id="skuGeneratorForm" method="POST" action="{% url 'skugenerator' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Product Category</label>
+                                <select name="category" id="prodCategory" required onchange="livePreview()">
+                                    <option value="ELEC">Electronics (ELEC)</option>
+                                    <option value="APPR">Apparel & Clothing (APPR)</option>
+                                    <option value="FURN">Furniture (FURN)</option>
+                                    <option value="SPRT">Sports Equipment (SPRT)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Brand / Supplier Code</label>
+                                <input type="text" name="brand_code" id="brandCode" placeholder="e.g., AP, SM" maxlength="3" required oninput="this.value = this.value.toUpperCase(); livePreview();">
+                            </div>
+                        </div>
+
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Size / Variant</label>
+                                <select name="size" id="prodSize" onchange="livePreview()">
+                                    <option value="MED">Medium (MED)</option>
+                                    <option value="SML">Small (SML)</option>
+                                    <option value="LRG">Large (LRG)</option>
+                                    <option value="OS">One Size (OS)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Color Code</label>
+                                <input type="text" name="color_code" id="colorCode" placeholder="e.g., BLK, RED" maxlength="3" required oninput="this.value = this.value.toUpperCase(); livePreview();">
+                            </div>
+                            <div class="input-group">
+                                <label>Batch / Lot Number</label>
+                                <input type="number" name="batch_number" id="batchNum" placeholder="01" min="1" max="99" required oninput="livePreview()">
+                            </div>
+                        </div>
+
+                        <div class="sku-display-pane">
+                            <span class="pane-label">Live Preview Output String</span>
+                            <div class="generated-sku-box" id="skuPreview">ELEC-AP-MED-BLK-01</div>
+                        </div>
+
+                        <button type="submit" class="generate-btn">
+                            <i class="fa-solid fa-qrcode"></i> Lock & Commit SKU to Database
+                        </button>
+                    </form>
+
+                    <!-- Extra value addition: Showing historical logs currently verified -->
+                    <h3 class="list-heading" style="margin-top: 30px;">Recently Generated System SKUs</h3>
+                    <div style="background: #fff; border-radius: 8px; padding: 15px; border: 1px solid #eaeaea;">
+                        <ul id="skuLogList" style="list-style-type: none; padding: 0; margin: 0;">
+                            {% for sku in active_skus %}
+                                <li class="sku-log-item" style="padding: 10px; border-bottom: 1px solid #f5f5f5; display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="font-family: monospace; font-size: 1.1em; color: #2c3e50;">{{ sku.sku_string }}</strong>
+                                    <span style="font-size: 0.85em; color: #95a5a6;">{{ sku.created_at|date:"M d, Y H:i" }}</span>
+                                </li>
+                            {% empty %}
+                                <li style="padding: 10px; text-align: center; color: #95a5a6;">No database SKUs committed yet.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operations Guide -->
+                <div class="info-panel">
+                    <h2>Help & Operations Guide</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <h3>What is a SKU?</h3>
+                        </div>
+                        <p>A Stock Keeping Unit (SKU) is an internal merchant utility used to systematically identify products.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Controls -->
+    <script>
+        function livePreview() {
+            const cat = document.getElementById('prodCategory').value;
+            const brand = document.getElementById('brandCode').value || 'XX';
+            const size = document.getElementById('prodSize').value;
+            const color = document.getElementById('colorCode').value || 'XXX';
+            let batch = document.getElementById('batchNum').value || '01';
+            
+            if(batch.length < 2 && batch !== '') batch = '0' + batch;
+            document.getElementById('skuPreview').innerText = `${cat}-${brand}-${size}-${color}-${batch}`;
+        }
+
+        function filterSkus() {
+            const query = document.getElementById('skuSearch').value.toLowerCase();
+            const items = document.querySelectorAll('.sku-log-item');
+            
+            items.forEach(item => {
+                const text = item.querySelector('strong').innerText.toLowerCase();
+                if (text.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

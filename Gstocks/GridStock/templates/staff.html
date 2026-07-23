@@ -1,0 +1,248 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Access Control - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'staff.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="staffSearch" placeholder="Search staff members, assigned roles..." onkeyup="filterStaff()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-shield-halved"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Staff Access &amp; Role-Based Permissions (RBAC)</h1>
+                <p>Configure secure operational clearances, shield critical margin values, and monitor immutable digital audit trails across warehouse adjustments.</p>
+            </div>
+
+            <!-- Security Operations Metric Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-user-shield"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Provisioned Staff</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalStaffCount">{{ total_staff }} Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-key"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Role Matrices</span>
+                        <div class="hero-footer"><span class="hero-count">4 RBAC Levels</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-eye-slash"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Hidden Margin Fields</span>
+                        <div class="hero-footer"><span class="hero-count">3 Restricted</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-fingerprint"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Daily Audits Tracked</span>
+                        <div class="hero-footer"><span class="hero-count" id="auditCount">28 Logs</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="staff-split-layout">
+                <div class="form-panel">
+                    <h2>Provision Staff &amp; Assign Role</h2>
+                    <form class="staff-form" method="POST" action="{% url 'staffclearance' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Employee Full Name</label>
+                                <input type="text" name="full_name" id="staffName" placeholder="e.g., Sarah Connor" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Department Assignment</label>
+                                <select name="department" id="staffDept" required>
+                                    <option value="Logistics">Logistics &amp; Receiving</option>
+                                    <option value="Finance">Finance &amp; Purchase</option>
+                                    <option value="Sales">Retail &amp; Sales Counter</option>
+                                    <option value="Administration">System Administration</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Target Role (RBAC Profile)</label>
+                                <select name="rbac_role" id="rbacRole" required onchange="updateLivePermissions()">
+                                    <option value="Administrator">Administrator (Full Edit + Approval)</option>
+                                    <option value="Manager">Manager (Edit + Request Approvals)</option>
+                                    <option value="Operator">Operator (View + Modify Inventory Only)</option>
+                                    <option value="Auditor">Auditor (Read-Only Records Audit)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Authorized Authentication Method</label>
+                                <select name="auth_method" id="authMethod" required>
+                                    <option value="Biometric + MFA">Biometric + 2FA App</option>
+                                    <option value="Single Sign-On">SSO Integration</option>
+                                    <option value="Secure Pin">Standard Security Token</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Live Permissions Cleared for This Role</span>
+                            <div class="generated-permission-box" id="permPreview">Write, Delete, Approve, View Margins</div>
+                        </div>
+
+                        <button type="submit" class="submit-staff-btn">
+                            <i class="fa-solid fa-id-card"></i> Provision Access Clearance
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Security Clearance Registry</h3>
+                    <div class="staff-table-wrapper">
+                        <table class="staff-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Dept. Domain</th>
+                                    <th>RBAC Level</th>
+                                    <th>Clearance Scope</th>
+                                    <th style="text-align: center;">De-provision</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffTableBody">
+                                <!-- Core Dynamic Django Records Processing Block Loop -->
+                                {% for member in staff_members %}
+                                <tr class="staff-row">
+                                    <td>
+                                        <div class="staff-meta">
+                                            <!-- Dynamic Initials Box Alternating Circle Color Palettes -->
+                                            <span class="staff-initials {% cycle 's-blue' 's-orange' 's-green' 's-purple' %}">
+                                                {{ member.initials }}
+                                            </span>
+                                            <div>
+                                                <span class="staff-name">{{ member.full_name }}</span>
+                                                <span class="staff-email">{{ member.email }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ member.get_department_display }}</td>
+                                    <td>
+                                        <span class="badge {% if member.rbac_role == 'Administrator' %}role-admin{% elif member.rbac_role == 'Manager' %}role-mgr{% elif member.rbac_role == 'Operator' %}role-op{% else %}role-auditor{% endif %}">
+                                            {{ member.rbac_role }}
+                                        </span>
+                                    </td>
+                                    <td class="perm-scope">
+                                        {% if member.rbac_role == 'Administrator' %}
+                                            Write, Delete, Approve, Edit Margins, Logs
+                                        {% elif member.rbac_role == 'Manager' %}
+                                            Write, View Cost Margins, Stock Adjustments
+                                        {% elif member.rbac_role == 'Operator' %}
+                                            Billing Sales, Scan Inventory, Read Stocks
+                                        {% else %}
+                                            Read-Only Financials, View Logs, Export
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <button class="delete-btn" style="opacity: 0.5; cursor: not-allowed;"><i class="fa-solid fa-lock"></i></button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No employees provisioned in corporate security matrices yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operations Instructions -->
+                <div class="info-panel">
+                    <h2>Operational Security Rules</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <h3>Role-Based Access Control (RBAC)</h3>
+                        </div>
+                        <p>Our security system operates strictly on **principle of least privilege**. Employees are blocked from modifying profiles without authorized profiles.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Instanced Filters & Mapping Controls -->
+    <script>
+        const permissionMaps = {
+            'Administrator': 'Write, Delete, Approve, Edit Margins, Logs',
+            'Manager': 'Write, View Cost Margins, Stock Adjustments',
+            'Operator': 'Billing Sales, Scan Inventory, Read Stocks',
+            'Auditor': 'Read-Only Financials, View Logs, Export'
+        };
+
+        function updateLivePermissions() {
+            const role = document.getElementById('rbacRole').value;
+            document.getElementById('permPreview').innerText = permissionMaps[role];
+        }
+
+        function filterStaff() {
+            const query = document.getElementById('staffSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.staff-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        window.onload = function() {
+            updateLivePermissions();
+        };
+    </script>
+</body>
+</html>

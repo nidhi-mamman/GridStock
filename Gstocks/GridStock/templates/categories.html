@@ -1,0 +1,181 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Category Management - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'categories.css' %}">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="categorySearch" placeholder="Search product classes..." onkeyup="filterCategories()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-circle-check"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Product Category Management</h1>
+                <p>Organize, divide, and scale inventory assortments cleanly using hierarchical maps or parallel layout tags.</p>
+            </div>
+
+            <!-- Segment Metrics Tracking Overview -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-folder-tree"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Categories</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalCatsCount">{{ total_categories }} Group{{ total_categories|pluralize }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-tags"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Parallel Tags</span>
+                        <div class="hero-footer"><span class="hero-count">24 Labels</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Bulk Global Rules</span>
+                        <div class="hero-footer"><span class="hero-count">5 Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Reporting Divisions</span>
+                        <div class="hero-footer"><span class="hero-count">Isolated Logs</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout -->
+            <div class="category-split-layout">
+                <div class="form-panel">
+                    <h2>Add New Inventory Class</h2>
+                    <form class="cat-form" method="POST" action="{% url 'productcategories' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Category Group Name</label>
+                                <input type="text" name="category_name" id="catName" placeholder="e.g., Electronics, Perishables" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Grouping Strategy Structure</label>
+                                <select name="strategy_type" id="catType" required>
+                                    <option value="Hierarchical">Hierarchical (Parent/Child Relation)</option>
+                                    <option value="Parallel">Parallel (Stand-alone Label Group)</option>
+                                    <option value="Raw Materials">Raw Materials / Components</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="add-cat-btn">
+                            <i class="fa-solid fa-plus"></i> Initialize Category Segment
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Active Tracked Categories</h3>
+                    <div class="category-list" id="categoryContainer">
+                        
+                        <!-- Core Dynamic Django Records Processing Block -->
+                        {% for category in categories %}
+                        <div class="category-row">
+                            <div class="row-details">
+                                {% if category.strategy == "Hierarchical" %}
+                                    <span class="badge purple-badge">H</span>
+                                {% elif category.strategy == "Parallel" %}
+                                    <span class="badge orange-badge">P</span>
+                                {% else %}
+                                    <span class="badge blue-badge">R</span>
+                                {% endif %}
+                                <div>
+                                    <h4 class="cat-title">{{ category.name }}</h4>
+                                    <p>{{ category.get_strategy_display }} • Saved directly to inventory logs</p>
+                                </div>
+                            </div>
+                            <!-- Note: Real deletion functionality would route through a Django path -->
+                            <button class="delete-btn" style="opacity: 0.6; cursor: not-allowed;"><i class="fa-solid fa-lock"></i></button>
+                        </div>
+                        {% empty %}
+                        <div class="no-data-msg" style="text-align: center; padding: 30px; color: #7f8c8d;">
+                            <i class="fa-solid fa-folder-open" style="font-size: 2rem; display: block; margin-bottom: 10px; color: #cbd5e1;"></i>
+                            No categories registered in database logs yet.
+                        </div>
+                        {% endfor %}
+                        
+                    </div>
+                </div>
+
+                <!-- Right Hand Column: Guide -->
+                <div class="info-panel">
+                    <h2>Help & Operations Instructions</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-network-wired"></i>
+                            <h3>Hierarchical vs. Parallel Tags</h3>
+                        </div>
+                        <p>Use <strong>Hierarchical</strong> arrangements for nested variations. Use <strong>Parallel</strong> labels for universal tags independent of tree limits.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Filtering Controls -->
+    <script>
+        function filterCategories() {
+            const query = document.getElementById('categorySearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.category-row');
+            
+            rows.forEach(row => {
+                const titleEl = row.querySelector('.cat-title');
+                if (!titleEl) return;
+                
+                const name = titleEl.innerText.toLowerCase();
+                if(name.includes(query)) {
+                    row.style.display = 'flex';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

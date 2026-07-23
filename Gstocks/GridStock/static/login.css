@@ -1,0 +1,259 @@
+/* Styling matched precisely to your light dashboard theme */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+:root {
+    --bg-main: #f4f6fc;
+    --text-dark: #171942;
+    --text-muted: #8e95a5;
+    --purple-accent: #7874f2;
+    --white: #ffffff;
+    --border-color: #e1e6f0;
+}
+
+body {
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* Auth Container Panel Box */
+.auth-container {
+    background-color: var(--white);
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 35px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(23, 25, 66, 0.05);
+    border: 1px solid #f0f2f7;
+}
+
+/* Header Area styling */
+.auth-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.brand-badge {
+    background-color: var(--text-dark);
+    color: var(--white);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.auth-header h2 {
+    font-size: 24px;
+    color: var(--text-dark);
+    font-weight: 700;
+}
+
+.auth-header p {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+/* Tab Switcher Styling */
+.auth-tabs {
+    display: flex;
+    background-color: #f0f2f7;
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+.tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+    background-color: var(--white);
+    color: var(--text-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+/* Form Visibility Management */
+.auth-form {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.auth-form.active {
+    display: flex;
+}
+
+/* Input Fields Container */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.input-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #4a5060;
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-wrapper i {
+    position: absolute;
+    left: 15px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.input-wrapper input {
+    width: 100%;
+    padding: 12px 15px 12px 42px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: #fafbfc;
+    font-size: 14px;
+    outline: none;
+    color: #2c3144;
+    transition: border-color 0.2s;
+}
+
+.input-wrapper input:focus {
+    border-color: var(--purple-accent);
+    background-color: var(--white);
+}
+
+/* Links & Form options checkboxes */
+.form-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--purple-accent);
+    text-decoration: none;
+}
+
+.form-link:hover {
+    text-decoration: underline;
+}
+
+.form-options {
+    display: flex;
+    align-items: center;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 24px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #5d6475;
+    user-select: none;
+}
+
+.checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.checkmark {
+    position: absolute;
+    left: 0;
+    height: 16px;
+    width: 16px;
+    background-color: #fafbfc;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.checkbox-container:hover input ~ .checkmark {
+    background-color: #f0f2f7;
+}
+
+.checkbox-container input:checked ~ .checkmark {
+    background-color: var(--purple-accent);
+    border-color: var(--purple-accent);
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.checkbox-container input:checked ~ .checkmark:after {
+    display: block;
+}
+
+/* Button Submits styling */
+.submit-btn {
+    width: 100%;
+    padding: 14px;
+    background-color: var(--text-dark);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+    margin-top: 5px;
+}
+
+.submit-btn:hover {
+    background-color: #24275e;
+}
+
+.submit-btn:active {
+    transform: scale(0.99);
+}
+
+/* Accent variant button for registration */
+.register-btn {
+    background-color: var(--purple-accent);
+}
+
+.register-btn:hover {
+    background-color: #635fe3;
+}

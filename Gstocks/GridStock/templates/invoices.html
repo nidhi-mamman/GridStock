@@ -1,0 +1,211 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices &amp; Stock Alignment - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'invoices.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="invoiceSearch" placeholder="Search invoices by id, customer..." onkeyup="filterInvoices()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            {% if messages %}
+                <div class="messages-container" style="margin-bottom: 20px;">
+                    {% for message in messages %}
+                        <div class="alert" style="padding: 12px; border-radius: 6px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; margin-bottom: 8px;">
+                            <i class="fa-solid fa-circle-check"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="section-title">
+                <h1>Sales Invoicing &amp; Stock Alignment</h1>
+                <p>Generate legal financial records that bridge physical warehouse inventory with your bookkeeping, updating stock pools in real-time.</p>
+            </div>
+
+            <!-- Dynamic Invoice Financial Grid -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Invoiced Volume</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalInvoiceSales">${{ total_sales|floatformat:2 }}</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Invoices Generated</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalInvoicesCount">{{ invoices_count }} Raised</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-cubes"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Dispatched Stock Units</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalQtyDispatched">{{ total_qty }} Units</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Tax Allocation (10%)</span>
+                        <div class="hero-footer"><span class="hero-count" id="taxVolume">${{ tax_allocation|floatformat:2 }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="invoice-split-layout">
+                <div class="form-panel">
+                    <h2>Generate Invoice &amp; Deduct Stock</h2>
+                    <form class="invoice-form" method="POST" action="{% url 'invoicespanel' %}">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Customer / Buyer Name</label>
+                                <input type="text" name="customer_name" id="customerName" placeholder="e.g., Nexus Retail Corp" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Target Product SKU</label>
+                                <input type="text" name="product_sku" id="productSku" placeholder="e.g., Wireless Headset" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Unit Price ($)</label>
+                                <input type="number" step="0.01" name="unit_price" id="unitPrice" placeholder="e.g., 120.00" required oninput="calculateLiveTotal()">
+                            </div>
+                            <div class="input-group">
+                                <label>Quantity Sold</label>
+                                <input type="number" name="quantity_sold" id="qtySold" placeholder="e.g., 15" min="1" required oninput="calculateLiveTotal()">
+                            </div>
+                            <div class="input-group">
+                                <label>Applied Tax Rate</label>
+                                <select name="tax_rate" id="taxRate" required onchange="calculateLiveTotal()">
+                                    <option value="10">VAT / GST (10%)</option>
+                                    <option value="5">Local Sales (5%)</option>
+                                    <option value="0">Tax Exempt (0%)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="calc-display-pane">
+                            <span class="pane-label">Estimated Grand Total (Inc. Tax)</span>
+                            <div class="generated-total-box" id="totalPreview">$0.00</div>
+                        </div>
+
+                        <button type="submit" class="submit-invoice-btn">
+                            <i class="fa-solid fa-file-signature"></i> Post Ledger &amp; Update Inventory
+                        </button>
+                    </form>
+
+                    <h3 class="list-heading">Invoiced Transaction Ledger</h3>
+                    <div class="invoice-table-wrapper">
+                        <table class="invoice-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice ID</th>
+                                    <th>Customer</th>
+                                    <th>SKU Item</th>
+                                    <th>Qty Sold</th>
+                                    <th>Grand Total</th>
+                                    <th>Fulfillment State</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceTableBody">
+                                <!-- Core Dynamic Django Records Processing Loop Block -->
+                                {% for invoice in invoices %}
+                                <tr class="invoice-row">
+                                    <td class="invoice-id">{{ invoice.invoice_id }}</td>
+                                    <td class="customer-title">{{ invoice.customer_name }}</td>
+                                    <td>{{ invoice.product_sku }}</td>
+                                    <td>{{ invoice.quantity_sold }} Units</td>
+                                    <td><strong>${{ invoice.grand_total }}</strong></td>
+                                    <td><span class="status-badge paid"><i class="fa-solid fa-circle-check"></i> Paid &amp; Deducted</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: #7f8c8d; padding: 25px;">
+                                        No billing invoices processed through active warehouse registries yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operational Guides -->
+                <div class="info-panel">
+                    <h2>Legal &amp; Inventory Framework</h2>
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                            <h3>The Ledger Link</h3>
+                        </div>
+                        <p>An invoice is a legally binding audit document linking physical inventory transactions directly to your accounting balances.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Client Script Instanced Filtering Controls -->
+    <script>
+        function calculateLiveTotal() {
+            const price = parseFloat(document.getElementById('unitPrice').value) || 0;
+            const qty = parseFloat(document.getElementById('qtySold').value) || 0;
+            const tax = parseFloat(document.getElementById('taxRate').value) || 0;
+            
+            const subtotal = price * qty;
+            const total = subtotal + (subtotal * (tax / 100));
+            document.getElementById('totalPreview').innerText = `$${total.toFixed(2)}`;
+        }
+
+        function filterInvoices() {
+            const query = document.getElementById('invoiceSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('.invoice-row');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

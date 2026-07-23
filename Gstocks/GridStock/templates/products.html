@@ -1,0 +1,351 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products & Inventory Catalog - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'products.css' %}">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item active"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+        <!-- Custom User Welcome Badge -->
+        <div class="sidebar-footer">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Khush</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        
+        <!-- Top Nav-bar containing ONLY Search Bar -->
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="productSearch" placeholder="Search products by title, SKU, UPC barcode, category, or bin location..." onkeyup="filterProducts()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            <!-- Page Title -->
+            <div class="section-title">
+                <h1>Products & Inventory Catalog</h1>
+                <p>Register supply chain assets, assign global identifiers (SKU/UPC), set automated reorder thresholds, and map physical warehouse coordinates.</p>
+            </div>
+
+            <!-- Django Flash Messages (Success / Error alerts) -->
+            {% if error %}
+            <div class="alert alert-danger" style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 20px; border-radius: 8px; margin-bottom: 25px; font-weight: 600;">
+                <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Core Catalog Performance Metrics -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-box-open"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Unique SKUs</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalSKUs">0 Items</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Critically Low Stock</span>
+                        <div class="hero-footer"><span class="hero-count text-danger" id="lowStockCount">0 Alerts</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-cubes"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total On-Hand Units</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalUnits">0 Units</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-vault"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Total Inventory Value</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalValue">$0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="products-split-layout">
+                
+                <!-- Left Column: Product Registry & Live Database -->
+                <div class="form-panel">
+                    <div class="panel-header-row">
+                        <h2>Master Product Directory</h2>
+                    </div>
+
+                    <!-- Add Product Form (Connected directly to Django backend view) -->
+                    <form class="product-form" method="POST" action="/products">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Product Title</label>
+                                <input type="text" id="productName" name="product_title" placeholder="e.g., Ergo Pro Mechanic Keyboard" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Core Category</label>
+                                <input type="text" id="productCategory" name="core_category" placeholder="e.g., Electronics" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>SKU (Stock Keeping Unit)</label>
+                                <input type="text" id="productSKU" name="sku" placeholder="e.g., KB-ERGO-091" required>
+                            </div>
+                            <div class="input-group">
+                                <label>UPC / Barcode Code</label>
+                                <input type="text" id="productUPC" name="upc_barcode" placeholder="e.g., 725272730706" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Current On-Hand Stock</label>
+                                <input type="number" id="currentStock" name="current_stock" placeholder="e.g., 45" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Min Reorder Point</label>
+                                <input type="number" id="minReorder" name="min_reorder_point" placeholder="e.g., 10" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Unit Cost ($)</label>
+                                <input type="number" step="0.01" id="unitCost" name="unit_cost" placeholder="e.g., 79.99" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Warehouse Bin Location</label>
+                                <input type="text" id="binLocation" name="warehouse_bin_location" placeholder="e.g., Aisle-B4-Shelf2" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Dimensions (LxWxH in cm)</label>
+                                <input type="text" id="dimensions" name="dimensions" placeholder="e.g., 40x15x5" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Supplier Origin</label>
+                                <input type="text" id="supplierName" name="supplier_origin" placeholder="e.g., Apex Logistics Ltd" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-product-btn">
+                            <i class="fa-solid fa-plus-circle"></i> Commit Product to Global Catalog
+                        </button>
+                    </form>
+
+                    <!-- Active Products Catalog -->
+                    <h3 class="list-heading">Registered Products Ledger</h3>
+                    <div class="product-table-wrapper">
+                        <table class="product-table">
+                            <thead>
+                                <tr>
+                                    <th>Item Details & Image</th>
+                                    <th>SKU / Barcode</th>
+                                    <th>Storage Location</th>
+                                    <th>Stock Levels</th>
+                                    <th>Dimensions</th>
+                                    <th>Cost Evaluation</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productTableBody">
+                                {% for product in products %}
+                                <tr data-onhand="{{ product.current_stock }}" data-reorder="{{ product.min_reorder_point }}" data-cost="{{ product.unit_cost }}">
+                                    <td>
+                                        <div class="product-identity">
+                                            <div class="img-fallback"><i class="fa-solid fa-box"></i></div>
+                                            <div class="identity-meta">
+                                                <strong>{{ product.product_title }}</strong>
+                                                <span>{{ product.core_category }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="code-identity">
+                                            <strong>SKU:</strong> <code>{{ product.sku }}</code>
+                                            <span>UPC: {{ product.upc_barcode }}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="location-badge"><i class="fa-solid fa-map-pin"></i> {{ product.warehouse_bin_location }}</span></td>
+                                    <td>
+                                        <div class="stock-progress-container">
+                                            <!-- Logic checks if stock is critically below reorder margin -->
+                                            <span class="stock-label {% if product.current_stock < product.min_reorder_point %}stock-warning{% else %}stock-normal{% endif %}">
+                                                {{ product.current_stock }} / {{ product.min_reorder_point }} min
+                                            </span>
+                                            <div class="progress-bar-bg">
+                                                <div class="progress-bar-fill {% if product.current_stock < product.min_reorder_point %}stock-warning{% else %}stock-normal{% endif %}" 
+                                                     style="width: {% widthratio product.current_stock product.min_reorder_point 50 %}%">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="dimension-txt">{{ product.dimensions }}</span></td>
+                                    <td>
+                                        <strong>${{ product.unit_cost }}</strong><br>
+                                        <span style="font-size:11px; color: var(--text-muted);">{{ product.supplier_origin }}</span>
+                                    </td>
+                                    <td>
+                                        <!-- Safe database deletion link using ID parameters -->
+                                        <a href="/products/delete/{{ product.id }}" class="delete-btn" onclick="return confirm('De-register this product SKU permanently?')">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                        <i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                                        No models registered in the database catalog yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Operations & Architectural Reference -->
+                <div class="info-panel">
+                    <h2>Catalog Structure & Logic</h2>
+                    
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-barcode"></i>
+                            <h3>Unique Asset Identification</h3>
+                        </div>
+                        <p>Every SKU (Stock Keeping Unit) acts as your internal tracing code, while the barcode/UPC binds items to external markets. This ensures zero overlap across multiple channel systems.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-bell-concierge"></i>
+                            <h3>Automated Reordering System</h3>
+                        </div>
+                        <p>When the <strong>On-Hand Stock</strong> drops below the designated <strong>Minimum Reorder Point</strong>, system monitors flag the item immediately to automatically queue replenishment purchase orders.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <h3>Zonal Coordinates</h3>
+                        </div>
+                        <p>Storing specific bin codes (e.g., <code>Aisle-C3-Slot1</code>) dramatically cuts down pick-and-pack routing schedules, maximizing fulfillment velocity.</p>
+                    </div>
+
+                    <!-- Storage Class Optimization Chart -->
+                    <div class="comparison-container">
+                        <h3>Fulfillment Packaging Matrix</h3>
+                        <div class="table-container">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>Size Bracket</th>
+                                        <th>Average Weight</th>
+                                        <th>Default Bin Standard</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Small / Micro</strong></td>
+                                        <td>&lt; 0.5 kg</td>
+                                        <td>Zonal Sorting Trays</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Standard Pack</strong></td>
+                                        <td>0.5 - 5.0 kg</td>
+                                        <td>Middle Shelving Units</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Heavy Bulk</strong></td>
+                                        <td>&gt; 5.0 kg</td>
+                                        <td>Lower Floor Pallets</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Client-Side State Calculation Rules -->
+    <script>
+        function filterProducts() {
+            const query = document.getElementById('productSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#productTableBody tr');
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+            recalculateOverview();
+        }
+
+        function recalculateOverview() {
+            const rows = document.querySelectorAll('#productTableBody tr');
+            let totalSKUsCount = 0;
+            let totalUnitsCount = 0;
+            let totalValueAmount = 0;
+            let lowStockCount = 0;
+
+            rows.forEach(row => {
+                // Ignore empty-state rows
+                if (row.cells.length < 7) return; 
+
+                if (row.style.display !== 'none') {
+                    totalSKUsCount++;
+                    const onHand = parseInt(row.getAttribute('data-onhand')) || 0;
+                    const reorder = parseInt(row.getAttribute('data-reorder')) || 0;
+                    const cost = parseFloat(row.getAttribute('data-cost')) || 0;
+
+                    totalUnitsCount += onHand;
+                    totalValueAmount += (onHand * cost);
+
+                    if (onHand < reorder) {
+                        lowStockCount++;
+                    }
+                }
+            });
+
+            document.getElementById('totalSKUs').innerText = `${totalSKUsCount} SKUs`;
+            document.getElementById('lowStockCount').innerText = `${lowStockCount} Alerts`;
+            document.getElementById('totalUnits').innerText = `${totalUnitsCount.toLocaleString()} Units`;
+            document.getElementById('totalValue').innerText = `$${totalValueAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        // Auto-run summary calculations on page load
+        window.onload = recalculateOverview;
+    </script>
+</body>
+</html>

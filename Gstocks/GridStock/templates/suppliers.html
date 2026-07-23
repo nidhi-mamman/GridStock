@@ -1,0 +1,298 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Relationship Management - GridStock KB</title>
+    <link rel="stylesheet" href="{% static 'suppliers.css' %}">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body>
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Dashboard</span>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="menu-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+            <a href="/products" class="menu-item"><i class="fa-solid fa-box"></i><span>Products</span></a>
+            <a href="/stock-out" class="menu-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Stock Out</span></a>
+            <a href="/suppliers" class="menu-item active"><i class="fa-solid fa-truck"></i><span>Suppliers</span></a>
+            <a href="/orders" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Orders</span></a>
+            <a href="/reports" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Reports</span></a>
+            <a href="/help" class="menu-item"><i class="fa-solid fa-circle-question"></i><span>Help / FAQ</span></a>
+        </nav>
+        <!-- Custom User Welcome Badge -->
+        <div class="sidebar-footer">
+            <i class="fa-solid fa-user-check"></i>
+            <span>Khush</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+        
+        <!-- Top Nav-bar containing Only Search Bar -->
+        <header class="top-header">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="supplierSearch" placeholder="Search suppliers, raw materials, lead times, or performance ranks..." onkeyup="filterSuppliers()">
+            </div>
+        </header>
+
+        <section class="content-body">
+            
+            <!-- Page Title -->
+            <div class="section-title">
+                <h1>Supplier & Vendor Command Center</h1>
+                <p>Register external vendors, assess lead-time reliability, monitor unit pricing contracts, and execute programmatic procurement.</p>
+            </div>
+
+            <!-- Django Backend Error Alert -->
+            {% if error %}
+            <div class="alert alert-danger" style="background-color: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 20px; border-radius: 8px; margin-bottom: 25px; font-weight: 600;">
+                <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Supplier Operational Performance Metrics -->
+            <div class="overview-grid">
+                <div class="card-hero purple">
+                    <div class="hero-icon"><i class="fa-solid fa-truck-front"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Active Suppliers</span>
+                        <div class="hero-footer"><span class="hero-count" id="totalSuppliersCount">0 Active</span></div>
+                    </div>
+                </div>
+                <div class="card-hero orange">
+                    <div class="hero-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Average Lead Time</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgLeadTime">0 Days</span></div>
+                    </div>
+                </div>
+                <div class="card-hero blue">
+                    <div class="hero-icon"><i class="fa-solid fa-star"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Avg Quality Score</span>
+                        <div class="hero-footer"><span class="hero-count" id="avgPerformance">0.0%</span></div>
+                    </div>
+                </div>
+                <div class="card-hero pink">
+                    <div class="hero-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                    <div class="hero-info">
+                        <span class="hero-label">Pending PO Value</span>
+                        <div class="hero-footer"><span class="hero-count">$34,800.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Column Dynamic Workspace Layout -->
+            <div class="supplier-split-layout">
+                
+                <!-- Left Column: Supplier Directory -->
+                <div class="form-panel">
+                    <div class="panel-header-row">
+                        <h2>Supplier Directory</h2>
+                    </div>
+
+                    <!-- Add Supplier Form -->
+                    <form class="supplier-form" method="POST" action="/suppliers">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label>Supplier / Company Name</label>
+                                <input type="text" id="supplierName" name="company_name" placeholder="e.g., Apex Chipsets Ltd" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Key Material Provided</label>
+                                <input type="text" id="materialProvided" name="material_provided" placeholder="e.g., Raw Semiconductors" required>
+                            </div>
+                        </div>
+                        <div class="form-row triplet">
+                            <div class="input-group">
+                                <label>Lead Time (Days)</label>
+                                <input type="number" id="supplierLead" name="lead_time_days" placeholder="e.g., 5" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Avg Cost per Unit ($)</label>
+                                <input type="number" step="0.01" id="unitCost" name="avg_unit_cost" placeholder="e.g., 14.50" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Performance Rating (%)</label>
+                                <input type="number" min="0" max="100" id="performanceScore" name="performance_rating" placeholder="e.g., 95" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-supplier-btn">
+                            <i class="fa-solid fa-user-plus"></i> Enroll & Bind Vendor Profile
+                        </button>
+                    </form>
+
+                    <!-- Active Suppliers Table -->
+                    <h3 class="list-heading">Enrolled Vendors Registry</h3>
+                    <div class="supplier-table-wrapper">
+                        <table class="supplier-table">
+                            <thead>
+                                <tr>
+                                    <th>Supplier Profile</th>
+                                    <th>Core Resource</th>
+                                    <th>Lead Time</th>
+                                    <th>Base Unit Pricing</th>
+                                    <th>Performance</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supplierTableBody">
+                                {% for supplier in suppliers %}
+                                <tr data-lead="{{ supplier.lead_time_days }}" data-perf="{{ supplier.performance_rating }}">
+                                    <td>
+                                        <div class="vendor-identity">
+                                            <strong>{{ supplier.company_name }}</strong>
+                                            <span>info@{{ supplier.company_name|lower|cut:" " }}.com</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="material-badge"><i class="fa-solid fa-dolly"></i> {{ supplier.material_provided }}</span></td>
+                                    <td>{{ supplier.lead_time_days }} Days</td>
+                                    <td><strong>${{ supplier.avg_unit_cost }}</strong></td>
+                                    <td>
+                                        <span class="perf-indicator 
+                                            {% if supplier.performance_rating >= 90 %}p-high
+                                            {% elif supplier.performance_rating >= 80 %}p-avg
+                                            {% else %}p-low{% endif %}">
+                                            {{ supplier.performance_rating }}%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="/suppliers/delete/{{ supplier.id }}" class="delete-btn" onclick="return confirm('Remove supplier profile permanently?')">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                        <i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                                        No registered suppliers found in the database.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Strategic Procurement & Software Comparisons -->
+                <div class="info-panel">
+                    <h2>Supplier Orchestration & Analytics</h2>
+                    
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-circle-nodes"></i>
+                            <h3>Automating Purchase Orders</h3>
+                        </div>
+                        <p>A robust supplier network captures lead-time variables to determine automated safety stock orders. When items hit minimum thresholds, purchase orders can be triggered immediately.</p>
+                    </div>
+
+                    <div class="help-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <h3>Supplier Performance Indices</h3>
+                        </div>
+                        <p>Track fulfillment accuracy and delivery latencies. Restrict vendors who repeatedly overshoot safety targets or fail to meet target quality scores.</p>
+                    </div>
+
+                    <!-- Platform Comparison Matrix -->
+                    <div class="comparison-container">
+                        <h3>Top Platforms Compared</h3>
+                        <div class="table-container">
+                            <table class="comparison-table">
+                                <thead>
+                                    <tr>
+                                        <th>Software</th>
+                                        <th>Lead tracking</th>
+                                        <th>PO Automation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Katana Cloud</strong></td>
+                                        <td>Excellent</td>
+                                        <td>Full Automation</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Fishbowl</strong></td>
+                                        <td>Standard</td>
+                                        <td>Rule-Based</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Cin7</strong></td>
+                                        <td>Advanced</td>
+                                        <td>Omni-Channel</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="help-box text-muted-box">
+                        <div class="help-header">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <h3>Mitigating Disruptions</h3>
+                        </div>
+                        <p>Disperse critical dependencies. Relying on secondary supplier networks prevents costly stockouts when main shipping lanes experience transit bottlenecks.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Calculations Engine -->
+    <script>
+        function filterSuppliers() {
+            const query = document.getElementById('supplierSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#supplierTableBody tr');
+
+            rows.forEach(row => {
+                if (row.cells.length < 6) return; // Ignore empty state row
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+            recalculateOverview();
+        }
+
+        function recalculateOverview() {
+            const rows = document.querySelectorAll('#supplierTableBody tr');
+            let totalLead = 0;
+            let totalPerf = 0;
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                if (row.cells.length < 6) return; // Ignore empty state row
+
+                if (row.style.display !== 'none') {
+                    visibleCount++;
+                    totalLead += parseFloat(row.getAttribute('data-lead')) || 0;
+                    totalPerf += parseFloat(row.getAttribute('data-perf')) || 0;
+                }
+            });
+
+            const avgLead = visibleCount > 0 ? (totalLead / visibleCount).toFixed(1) : 0;
+            const avgPerf = visibleCount > 0 ? (totalPerf / visibleCount).toFixed(1) : 0;
+
+            document.getElementById('totalSuppliersCount').innerText = `${visibleCount} Active`;
+            document.getElementById('avgLeadTime').innerText = `${avgLead} Days`;
+            document.getElementById('avgPerformance').innerText = `${avgPerf}%`;
+        }
+
+        // Run summary stats computation on load
+        window.onload = recalculateOverview;
+    </script>
+</body>
+</html>
